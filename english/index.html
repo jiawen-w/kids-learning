@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#aee9ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>🌈 英语魔法乐园</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+  html, body { height:100%; }
+  body {
+    font-family: "PingFang SC", "Comic Sans MS", "Hiragino Sans GB", sans-serif;
+    background: linear-gradient(180deg, #aee9ff 0%, #fdf3ff 45%, #fff9e0 100%);
+    min-height:100vh;
+    user-select:none;
+  }
+  /* ---------- 顶栏 ---------- */
+  header {
+    position:sticky; top:0; z-index:50;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 16px;
+    background:rgba(255,255,255,.85); backdrop-filter:blur(8px);
+    box-shadow:0 2px 12px rgba(120,80,200,.12);
+  }
+  .logo { font-size:1.25rem; font-weight:800; color:#7b4dff; }
+  .star-pill {
+    background:linear-gradient(135deg,#ffd54d,#ffb300);
+    color:#7a4a00; font-weight:800; font-size:1.05rem;
+    padding:6px 14px; border-radius:999px;
+    box-shadow:0 3px 0 #e09b00;
+  }
+  /* ---------- 主区域 ---------- */
+  main { max-width:760px; margin:0 auto; padding:16px 14px 110px; }
+  .view { display:none; animation:pop .35s ease; }
+  .view.active { display:block; }
+  @keyframes pop { from{opacity:0; transform:scale(.96) translateY(8px);} to{opacity:1; transform:none;} }
+
+  h1.page-title { text-align:center; font-size:1.6rem; color:#5a3db8; margin:6px 0 4px; }
+  p.page-sub { text-align:center; color:#8a7bb8; margin-bottom:16px; font-size:.95rem; }
+
+  /* ---------- 学习地图 ---------- */
+  .map-path { display:flex; flex-direction:column; gap:14px; }
+  .level {
+    display:flex; align-items:center; gap:14px;
+    background:#fff; border-radius:22px; padding:14px 16px;
+    box-shadow:0 4px 0 rgba(0,0,0,.06);
+    border:3px solid transparent;
+    cursor:pointer; transition:transform .15s;
+  }
+  .level:active { transform:scale(.97); }
+  .level:nth-child(odd) { margin-right:8%; }
+  .level:nth-child(even){ margin-left:8%; }
+  .level .badge {
+    width:58px; height:58px; flex:none; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.9rem; color:#fff;
+    box-shadow:inset 0 -4px 0 rgba(0,0,0,.15);
+  }
+  .level .info { flex:1; }
+  .level .info b { font-size:1.05rem; color:#42306e; }
+  .level .info small { display:block; color:#9a8cc4; margin-top:2px; }
+  .progress {
+    height:10px; background:#efe9ff; border-radius:99px; margin-top:7px; overflow:hidden;
+  }
+  .progress i {
+    display:block; height:100%; border-radius:99px;
+    background:linear-gradient(90deg,#7bd86b,#3fc257);
+    transition:width .4s ease;
+  }
+  .level .done-flag { font-size:1.5rem; }
+
+  /* ---------- 通用按钮 ---------- */
+  .btn {
+    display:inline-block; border:none; cursor:pointer;
+    font-family:inherit; font-weight:800; font-size:1.05rem;
+    padding:12px 24px; border-radius:999px; color:#fff;
+    background:linear-gradient(135deg,#8a5cff,#6a3df5);
+    box-shadow:0 4px 0 #5630c9;
+    transition:transform .12s;
+  }
+  .btn:active { transform:translateY(3px); box-shadow:0 1px 0 #5630c9; }
+  .btn.green { background:linear-gradient(135deg,#5fd068,#2fae4a); box-shadow:0 4px 0 #1f8c38; }
+  .btn.orange { background:linear-gradient(135deg,#ffb14d,#ff8a00); box-shadow:0 4px 0 #d57200; }
+  .btn.small { padding:8px 16px; font-size:.95rem; }
+  .center { text-align:center; }
+
+  /* ---------- 字母乐园 ---------- */
+  .alpha-grid {
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(105px,1fr)); gap:12px;
+  }
+  .alpha-card {
+    background:#fff; border-radius:18px; padding:12px 6px; text-align:center;
+    box-shadow:0 4px 0 rgba(0,0,0,.07); cursor:pointer; transition:transform .15s;
+  }
+  .alpha-card:active { transform:scale(.92); }
+  .alpha-card .big { font-size:1.7rem; font-weight:900; }
+  .alpha-card .emo { font-size:2rem; margin:4px 0; }
+  .alpha-card .word { font-size:.85rem; color:#6b5b9e; font-weight:700; }
+
+  /* ---------- 单词卡 ---------- */
+  .theme-tabs { display:flex; gap:8px; overflow-x:auto; padding-bottom:10px; margin-bottom:12px; }
+  .theme-tab {
+    flex:none; padding:8px 14px; border-radius:999px; font-weight:800; font-size:.95rem;
+    background:#fff; color:#6b5b9e; border:2px solid #e4dcff; cursor:pointer;
+  }
+  .theme-tab.on { background:#7b4dff; color:#fff; border-color:#7b4dff; }
+  .word-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:14px; }
+  .word-card {
+    background:#fff; border-radius:20px; padding:18px 10px; text-align:center;
+    box-shadow:0 5px 0 rgba(0,0,0,.07); cursor:pointer; position:relative;
+    transition:transform .15s;
+  }
+  .word-card:active { transform:scale(.93); }
+  .word-card .emo { font-size:3rem; }
+  .word-card .en { font-size:1.2rem; font-weight:900; color:#42306e; margin-top:6px; }
+  .word-card .zh { font-size:.95rem; color:#9a8cc4; margin-top:2px; }
+  .word-card .tick {
+    position:absolute; top:8px; right:10px; font-size:1.1rem; opacity:0; transition:opacity .3s;
+  }
+  .word-card.learned .tick { opacity:1; }
+  @keyframes wiggle { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-6deg)} 75%{transform:rotate(6deg)} }
+  .word-card.play { animation:wiggle .4s ease; }
+
+  /* ---------- 游戏 ---------- */
+  .game-pick { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .game-pick .gcard {
+    background:#fff; border-radius:22px; padding:22px 12px; text-align:center;
+    box-shadow:0 5px 0 rgba(0,0,0,.08); cursor:pointer; transition:transform .15s;
+  }
+  .game-pick .gcard:active { transform:scale(.95); }
+  .game-pick .gcard .emo { font-size:3rem; }
+  .game-pick .gcard b { display:block; margin-top:8px; color:#42306e; font-size:1.05rem; }
+  .game-pick .gcard small { color:#9a8cc4; }
+
+  .quiz-box { text-align:center; }
+  .quiz-q {
+    font-size:1.2rem; font-weight:800; color:#5a3db8; margin:10px 0 4px;
+  }
+  .ear-btn {
+    font-size:3.2rem; background:#fff; border:4px solid #ffd54d; border-radius:50%;
+    width:96px; height:96px; cursor:pointer; margin:10px auto; display:flex;
+    align-items:center; justify-content:center; box-shadow:0 5px 0 #e7b800;
+    transition:transform .12s;
+  }
+  .ear-btn:active { transform:scale(.9); }
+  .quiz-opts { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px; }
+  .quiz-opt {
+    background:#fff; border-radius:20px; padding:18px; font-size:3rem;
+    box-shadow:0 5px 0 rgba(0,0,0,.08); cursor:pointer; border:4px solid transparent;
+    transition:transform .12s;
+  }
+  .quiz-opt:active { transform:scale(.93); }
+  .quiz-opt.right { border-color:#3fc257; background:#eaffe9; }
+  .quiz-opt.wrong { border-color:#ff6b6b; animation:shake .35s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+  .quiz-score { font-weight:800; color:#8a7bb8; margin-top:14px; }
+
+  .match-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px; }
+  .mcard {
+    aspect-ratio:1; background:linear-gradient(135deg,#8a5cff,#6a3df5);
+    border-radius:16px; display:flex; align-items:center; justify-content:center;
+    font-size:2rem; cursor:pointer; color:#fff; box-shadow:0 4px 0 #5630c9;
+    transition:transform .2s;
+  }
+  .mcard.open { background:#fff; box-shadow:0 4px 0 #ddd; }
+  .mcard.gone { opacity:0; pointer-events:none; }
+  .mcard .face { display:none; }
+  .mcard.open .face { display:block; }
+  .mcard .back { display:block; font-size:1.6rem; }
+  .mcard.open .back { display:none; }
+
+  /* ---------- 奖励 ---------- */
+  .reward-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:14px; }
+  .reward-card {
+    background:#fff; border-radius:20px; padding:18px 10px; text-align:center;
+    box-shadow:0 5px 0 rgba(0,0,0,.07);
+  }
+  .reward-card .emo { font-size:3rem; filter:grayscale(1); opacity:.35; }
+  .reward-card.unlocked .emo { filter:none; opacity:1; }
+  .reward-card b { display:block; margin-top:6px; color:#42306e; }
+  .reward-card small { color:#9a8cc4; }
+  .big-star-count { text-align:center; font-size:2.2rem; font-weight:900; color:#e09b00; margin:8px 0 18px; }
+
+  /* ---------- 学习计划 ---------- */
+  .plan-card {
+    background:#fff; border-radius:20px; padding:16px 18px; margin-bottom:14px;
+    box-shadow:0 4px 0 rgba(0,0,0,.06);
+  }
+  .plan-card h3 { color:#5a3db8; font-size:1.1rem; margin-bottom:8px; }
+  .plan-card li { margin:6px 0 6px 20px; color:#5d5480; line-height:1.55; }
+  .day-row { display:flex; align-items:center; gap:10px; margin:8px 0; }
+  .day-row .dot {
+    flex:none; width:44px; height:44px; border-radius:50%; background:#f1ecff;
+    display:flex; align-items:center; justify-content:center; font-size:1.3rem;
+  }
+  .day-row .txt b { color:#42306e; }
+  .day-row .txt small { display:block; color:#9a8cc4; }
+
+  /* ---------- 底部导航 ---------- */
+  nav {
+    position:fixed; bottom:0; left:0; right:0; z-index:60;
+    display:flex; justify-content:space-around; align-items:center;
+    background:#fff; padding:8px 4px calc(8px + env(safe-area-inset-bottom));
+    box-shadow:0 -3px 14px rgba(120,80,200,.15);
+    border-radius:22px 22px 0 0;
+  }
+  nav button {
+    border:none; background:none; cursor:pointer; font-family:inherit;
+    display:flex; flex-direction:column; align-items:center; gap:2px;
+    font-size:1.55rem; color:#9a8cc4; padding:4px 8px; border-radius:14px;
+  }
+  nav button span { font-size:.7rem; font-weight:800; }
+  nav button.on { background:#f1ecff; color:#7b4dff; }
+
+  /* ---------- 撒花 ---------- */
+  .confetti {
+    position:fixed; font-size:1.8rem; pointer-events:none; z-index:99;
+    animation:fall 1.2s ease-in forwards;
+  }
+  @keyframes fall {
+    from { transform:translateY(0) rotate(0); opacity:1; }
+    to   { transform:translateY(220px) rotate(360deg); opacity:0; }
+  }
+
+  /* ---------- 大表扬弹层 ---------- */
+  .praise {
+    position:fixed; inset:0; z-index:90; display:none;
+    align-items:center; justify-content:center; background:rgba(80,50,160,.35);
+  }
+  .praise.show { display:flex; }
+  .praise .box {
+    background:#fff; border-radius:26px; padding:30px 36px; text-align:center;
+    animation:pop .3s ease;
+  }
+  .praise .box .emo { font-size:4rem; }
+  .praise .box b { display:block; font-size:1.4rem; color:#5a3db8; margin:10px 0 4px; }
+  .praise .box small { color:#9a8cc4; }
+
+  /* ---------- 手机适配 ---------- */
+  @media (max-width: 480px) {
+    header { padding:8px 12px; }
+    .logo { font-size:1.05rem; }
+    .star-pill { font-size:.95rem; padding:5px 12px; }
+    main { padding:12px 10px 100px; }
+    h1.page-title { font-size:1.35rem; }
+    p.page-sub { font-size:.88rem; }
+    .level { padding:11px 12px; gap:10px; border-radius:18px; }
+    .level:nth-child(odd){ margin-right:4%; }
+    .level:nth-child(even){ margin-left:4%; }
+    .level .badge { width:48px; height:48px; font-size:1.55rem; }
+    .level .info b { font-size:.95rem; }
+    .level .info small { font-size:.78rem; }
+    .alpha-grid { grid-template-columns:repeat(3,1fr); gap:9px; }
+    .alpha-card .big { font-size:1.45rem; }
+    .alpha-card .emo { font-size:1.7rem; }
+    .word-grid { grid-template-columns:repeat(2,1fr); gap:10px; }
+    .word-card { padding:14px 8px; }
+    .word-card .emo { font-size:2.5rem; }
+    .word-card .en { font-size:1.05rem; }
+    .game-pick { gap:10px; }
+    .game-pick .gcard { padding:16px 10px; }
+    .game-pick .gcard .emo { font-size:2.5rem; }
+    .ear-btn { width:84px; height:84px; font-size:2.7rem; }
+    .quiz-opt { font-size:2.5rem; padding:14px; }
+    .quiz-opts { gap:10px; }
+    .match-grid { gap:8px; }
+    .mcard { font-size:1.7rem; border-radius:13px; }
+    .reward-grid { grid-template-columns:repeat(2,1fr); gap:10px; }
+    .reward-card .emo { font-size:2.5rem; }
+    .big-star-count { font-size:1.8rem; }
+    .plan-card { padding:13px 14px; border-radius:16px; }
+    .praise .box { padding:24px 26px; margin:0 20px; }
+    nav button { font-size:1.35rem; padding:3px 6px; }
+    .btn { font-size:.98rem; padding:11px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🌈 英语魔法乐园</div>
+  <div class="star-pill">⭐ <span id="starCount">0</span></div>
+</header>
+
+<main>
+
+  <!-- ======== 学习地图 ======== -->
+  <section class="view active" id="view-map">
+    <h1 class="page-title">🗺️ 魔法冒险地图</h1>
+    <p class="page-sub">一周一个新岛屿，点一点，出发吧！</p>
+    <div class="map-path" id="mapPath"></div>
+  </section>
+
+  <!-- ======== 字母乐园 ======== -->
+  <section class="view" id="view-alpha">
+    <h1 class="page-title">🔤 字母乐园</h1>
+    <p class="page-sub">点一点字母，听听它怎么读！</p>
+    <div class="alpha-grid" id="alphaGrid"></div>
+  </section>
+
+  <!-- ======== 单词卡 ======== -->
+  <section class="view" id="view-words">
+    <h1 class="page-title">🃏 魔法单词卡</h1>
+    <p class="page-sub">点卡片就会说话哦，学过的卡片会出现 ✅</p>
+    <div class="theme-tabs" id="themeTabs"></div>
+    <div class="word-grid" id="wordGrid"></div>
+  </section>
+
+  <!-- ======== 游戏 ======== -->
+  <section class="view" id="view-games">
+    <h1 class="page-title">🎮 游戏城堡</h1>
+    <p class="page-sub">玩游戏也能赚星星！</p>
+    <div class="game-pick" id="gamePick">
+      <div class="gcard" onclick="startQuiz()">
+        <div class="emo">👂</div><b>听音找图</b><small>听一听，找一找</small>
+      </div>
+      <div class="gcard" onclick="startMatch()">
+        <div class="emo">🧠</div><b>翻牌配对</b><small>找到一样的好朋友</small>
+      </div>
+    </div>
+    <div class="quiz-box" id="quizBox" style="display:none"></div>
+    <div id="matchBox" style="display:none"></div>
+  </section>
+
+  <!-- ======== 奖励 ======== -->
+  <section class="view" id="view-reward">
+    <h1 class="page-title">⭐ 我的宝箱</h1>
+    <div class="big-star-count">⭐ × <span id="starCount2">0</span></div>
+    <p class="page-sub">攒星星，解锁神奇小伙伴！</p>
+    <div class="reward-grid" id="rewardGrid"></div>
+  </section>
+
+  <!-- ======== 学习计划 ======== -->
+  <section class="view" id="view-plan">
+    <h1 class="page-title">📅 学习计划</h1>
+    <p class="page-sub">每天 15 分钟，轻轻松松变厉害！</p>
+
+    <div class="plan-card">
+      <h3>⏰ 每天的 15 分钟（周一到周五）</h3>
+      <div class="day-row"><div class="dot">🔁</div><div class="txt"><b>第 1 步 · 复习 5 分钟</b><small>翻翻昨天的单词卡，再点一遍听发音</small></div></div>
+      <div class="day-row"><div class="dot">🆕</div><div class="txt"><b>第 2 步 · 新朋友 5 分钟</b><small>学 3~4 个本周岛屿的新单词，跟着大声读</small></div></div>
+      <div class="day-row"><div class="dot">🎮</div><div class="txt"><b>第 3 步 · 游戏 5 分钟</b><small>玩一局「听音找图」或「翻牌配对」，赚星星！</small></div></div>
+    </div>
+
+    <div class="plan-card">
+      <h3>🎈 周末特别任务</h3>
+      <ul>
+        <li><b>周六：</b>和爸爸妈妈玩「家里寻宝」——在家里找到 3 样会说英语名字的东西（比如 apple、cat 玩偶）。</li>
+        <li><b>周日：</b>小小表演家！把这周学的单词表演给家人看，每表演一个就赢得一个大大的拥抱。</li>
+      </ul>
+    </div>
+
+    <div class="plan-card">
+      <h3>🗓️ 8 周冒险路线</h3>
+      <ul>
+        <li><b>第 1 周 · 打招呼岛 👋：</b>Hello / Bye-bye / Thank you……学会和全世界问好！</li>
+        <li><b>第 2 周 · 数字火山 🔢：</b>one 到 ten，一边数手指一边唱。</li>
+        <li><b>第 3 周 · 彩虹山谷 🌈：</b>red、blue、yellow……给世界涂上颜色。</li>
+        <li><b>第 4 周 · 动物森林 🐾：</b>cat、dog、panda……和小动物做朋友。</li>
+        <li><b>第 5 周 · 温暖小屋 👨‍👩‍👧：</b>mommy、daddy……用英语叫出最爱的人。</li>
+        <li><b>第 6 周 · 美味厨房 🍎：</b>apple、cake、ice cream……越学越香！</li>
+        <li><b>第 7 周 · 身体星球 🙆：</b>eye、nose、hand……边摸边说超好玩。</li>
+        <li><b>第 8 周 · 魔法城堡 ✨：</b>I love you! Let's play! 会说小句子啦！</li>
+      </ul>
+      <p style="margin-top:8px;color:#9a8cc4">💡 字母乐园（A~Z）不用赶进度，每天顺手点 3~4 个字母玩一玩，8 周自然就熟啦。</p>
+    </div>
+
+    <div class="plan-card">
+      <h3>💝 给爸爸妈妈的小提示</h3>
+      <ul>
+        <li>孩子读错了不用纠正太多，先夸「敢开口」，兴趣比准确更重要。</li>
+        <li>每天固定同一时间学（比如晚饭后），更容易养成习惯。</li>
+        <li>孩子哪天不想学也没关系，玩一局游戏就算打卡成功。</li>
+        <li>多用网站里的发音按钮，让孩子模仿「机器老师」，您不用担心自己口音。</li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<!-- ======== 底部导航 ======== -->
+<nav>
+  <button data-v="map" class="on">🗺️<span>地图</span></button>
+  <button data-v="alpha">🔤<span>字母</span></button>
+  <button data-v="words">🃏<span>单词</span></button>
+  <button data-v="games">🎮<span>游戏</span></button>
+  <button data-v="reward">⭐<span>宝箱</span></button>
+  <button data-v="plan">📅<span>计划</span></button>
+</nav>
+
+<!-- ======== 表扬弹层 ======== -->
+<div class="praise" id="praise" onclick="this.classList.remove('show')">
+  <div class="box">
+    <div class="emo" id="praiseEmo">🎉</div>
+    <b id="praiseText">太棒了！</b>
+    <small>点一下继续</small>
+  </div>
+</div>
+
+<script>
+/* ==================== 数据 ==================== */
+const THEMES = [
+  { id:'greet', week:1, name:'打招呼岛', icon:'👋', color:'#ff6b6b', words:[
+    {en:'Hello', zh:'你好', e:'👋'},
+    {en:'Hi', zh:'嗨', e:'😊'},
+    {en:'Bye-bye', zh:'再见', e:'🙋'},
+    {en:'Thank you', zh:'谢谢', e:'🙏'},
+    {en:'Yes', zh:'是', e:'👍'},
+    {en:'No', zh:'不是', e:'👎'},
+    {en:'Good morning', zh:'早上好', e:'🌞'},
+    {en:'Good night', zh:'晚安', e:'🌙'},
+  ]},
+  { id:'num', week:2, name:'数字火山', icon:'🔢', color:'#ff9f43', words:[
+    {en:'one', zh:'一', e:'1️⃣'},
+    {en:'two', zh:'二', e:'2️⃣'},
+    {en:'three', zh:'三', e:'3️⃣'},
+    {en:'four', zh:'四', e:'4️⃣'},
+    {en:'five', zh:'五', e:'5️⃣'},
+    {en:'six', zh:'六', e:'6️⃣'},
+    {en:'seven', zh:'七', e:'7️⃣'},
+    {en:'eight', zh:'八', e:'8️⃣'},
+    {en:'nine', zh:'九', e:'9️⃣'},
+    {en:'ten', zh:'十', e:'🔟'},
+  ]},
+  { id:'color', week:3, name:'彩虹山谷', icon:'🌈', color:'#feca57', words:[
+    {en:'red', zh:'红色', e:'🔴'},
+    {en:'blue', zh:'蓝色', e:'🔵'},
+    {en:'yellow', zh:'黄色', e:'🟡'},
+    {en:'green', zh:'绿色', e:'🟢'},
+    {en:'orange', zh:'橙色', e:'🟠'},
+    {en:'purple', zh:'紫色', e:'🟣'},
+    {en:'pink', zh:'粉色', e:'🌸'},
+    {en:'black', zh:'黑色', e:'⚫'},
+    {en:'white', zh:'白色', e:'⚪'},
+    {en:'brown', zh:'棕色', e:'🟤'},
+  ]},
+  { id:'animal', week:4, name:'动物森林', icon:'🐾', color:'#1dd1a1', words:[
+    {en:'cat', zh:'猫', e:'🐱'},
+    {en:'dog', zh:'狗', e:'🐶'},
+    {en:'bird', zh:'鸟', e:'🐦'},
+    {en:'fish', zh:'鱼', e:'🐟'},
+    {en:'rabbit', zh:'兔子', e:'🐰'},
+    {en:'lion', zh:'狮子', e:'🦁'},
+    {en:'elephant', zh:'大象', e:'🐘'},
+    {en:'monkey', zh:'猴子', e:'🐵'},
+    {en:'panda', zh:'熊猫', e:'🐼'},
+    {en:'duck', zh:'鸭子', e:'🦆'},
+  ]},
+  { id:'family', week:5, name:'温暖小屋', icon:'🏠', color:'#54a0ff', words:[
+    {en:'mommy', zh:'妈妈', e:'👩'},
+    {en:'daddy', zh:'爸爸', e:'👨'},
+    {en:'baby', zh:'宝宝', e:'👶'},
+    {en:'grandma', zh:'奶奶/外婆', e:'👵'},
+    {en:'grandpa', zh:'爷爷/外公', e:'👴'},
+    {en:'sister', zh:'姐妹', e:'👧'},
+    {en:'brother', zh:'兄弟', e:'👦'},
+    {en:'me', zh:'我', e:'🙋'},
+  ]},
+  { id:'food', week:6, name:'美味厨房', icon:'🍎', color:'#ff6b81', words:[
+    {en:'apple', zh:'苹果', e:'🍎'},
+    {en:'banana', zh:'香蕉', e:'🍌'},
+    {en:'milk', zh:'牛奶', e:'🥛'},
+    {en:'egg', zh:'鸡蛋', e:'🥚'},
+    {en:'bread', zh:'面包', e:'🍞'},
+    {en:'rice', zh:'米饭', e:'🍚'},
+    {en:'cake', zh:'蛋糕', e:'🎂'},
+    {en:'juice', zh:'果汁', e:'🧃'},
+    {en:'watermelon', zh:'西瓜', e:'🍉'},
+    {en:'ice cream', zh:'冰淇淋', e:'🍦'},
+  ]},
+  { id:'body', week:7, name:'身体星球', icon:'🙆', color:'#a55eea', words:[
+    {en:'head', zh:'头', e:'🗣️'},
+    {en:'eye', zh:'眼睛', e:'👀'},
+    {en:'ear', zh:'耳朵', e:'👂'},
+    {en:'nose', zh:'鼻子', e:'👃'},
+    {en:'mouth', zh:'嘴巴', e:'👄'},
+    {en:'hand', zh:'手', e:'✋'},
+    {en:'foot', zh:'脚', e:'🦶'},
+    {en:'hair', zh:'头发', e:'💇'},
+  ]},
+  { id:'phrase', week:8, name:'魔法城堡', icon:'✨', color:'#8854d0', words:[
+    {en:'I love you', zh:'我爱你', e:'❤️'},
+    {en:"Let's play", zh:'一起玩吧', e:'🤸'},
+    {en:'I am happy', zh:'我很开心', e:'😄'},
+    {en:'Good job', zh:'真棒', e:'🏆'},
+    {en:'Help me, please', zh:'请帮帮我', e:'🤝'},
+    {en:'I am hungry', zh:'我饿了', e:'😋'},
+    {en:'Wow', zh:'哇', e:'🤩'},
+    {en:'See you', zh:'回头见', e:'👋'},
+  ]},
+];
+
+const ALPHABET = [
+  ['A','apple','🍎'],['B','bear','🐻'],['C','cat','🐱'],['D','dog','🐶'],
+  ['E','egg','🥚'],['F','fish','🐟'],['G','grape','🍇'],['H','hat','🎩'],
+  ['I','ice cream','🍦'],['J','juice','🧃'],['K','kite','🪁'],['L','lion','🦁'],
+  ['M','moon','🌙'],['N','nose','👃'],['O','orange','🍊'],['P','panda','🐼'],
+  ['Q','queen','👸'],['R','rabbit','🐰'],['S','sun','☀️'],['T','tiger','🐯'],
+  ['U','umbrella','☂️'],['V','violin','🎻'],['W','watermelon','🍉'],['X','box','📦'],
+  ['Y','yo-yo','🪀'],['Z','zebra','🦓'],
+];
+const ALPHA_COLORS = ['#ff6b6b','#ff9f43','#feca57','#1dd1a1','#54a0ff','#a55eea'];
+
+const REWARDS = [
+  {need:10,  e:'🐝', name:'勤劳小蜜蜂'},
+  {need:30,  e:'🐰', name:'机灵小兔子'},
+  {need:60,  e:'🦊', name:'聪明小狐狸'},
+  {need:100, e:'🦁', name:'勇敢小狮子'},
+  {need:150, e:'🦖', name:'威武小恐龙'},
+  {need:220, e:'🦄', name:'梦幻独角兽'},
+  {need:300, e:'🐉', name:'传说神龙'},
+  {need:400, e:'👑', name:'英语小国王'},
+];
+
+const PRAISES = [
+  ['🎉','Great job! 太棒了！'],
+  ['🌟','Wonderful! 真厉害！'],
+  ['🏆','Super! 你是冠军！'],
+  ['🦄','Amazing! 不可思议！'],
+  ['🚀','Excellent! 火箭起飞啦！'],
+];
+
+/* ==================== 存档 ==================== */
+const store = {
+  get stars(){ return +(localStorage.getItem('ke_stars')||0); },
+  set stars(v){ localStorage.setItem('ke_stars', v); renderStars(); renderRewards(); },
+  get learned(){ try{ return new Set(JSON.parse(localStorage.getItem('ke_learned')||'[]')); }catch(e){ return new Set(); } },
+  learn(id){ const s=this.learned; s.add(id); localStorage.setItem('ke_learned', JSON.stringify([...s])); },
+};
+
+/* ==================== 发音 ==================== */
+let enVoice = null;
+function pickVoice(){
+  const vs = speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en'));
+  enVoice = vs.find(v=>/Samantha|Google US|Karen|Daniel/i.test(v.name)) || vs[0] || null;
+}
+if ('speechSynthesis' in window){
+  pickVoice();
+  speechSynthesis.onvoiceschanged = pickVoice;
+}
+function speak(text, rate){
+  if(!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang='en-US'; u.rate=rate||0.8; u.pitch=1.15;
+  if(enVoice) u.voice=enVoice;
+  speechSynthesis.speak(u);
+}
+
+/* ==================== 导航 ==================== */
+document.querySelectorAll('nav button').forEach(b=>{
+  b.onclick = ()=> showView(b.dataset.v);
+});
+function showView(v){
+  document.querySelectorAll('.view').forEach(s=>s.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
+  window.scrollTo(0,0);
+}
+
+/* ==================== 渲染：地图 ==================== */
+function renderMap(){
+  const learned = store.learned;
+  const el = document.getElementById('mapPath');
+  el.innerHTML = THEMES.map(t=>{
+    const total = t.words.length;
+    const done = t.words.filter(w=>learned.has(t.id+'_'+w.en)).length;
+    const pct = Math.round(done/total*100);
+    return `<div class="level" onclick="openTheme('${t.id}')">
+      <div class="badge" style="background:${t.color}">${t.icon}</div>
+      <div class="info">
+        <b>第 ${t.week} 周 · ${t.name}</b>
+        <small>学过 ${done} / ${total} 个单词</small>
+        <div class="progress"><i style="width:${pct}%"></i></div>
+      </div>
+      <div class="done-flag">${pct===100?'🏅':''}</div>
+    </div>`;
+  }).join('');
+}
+function openTheme(id){
+  curTheme = id;
+  showView('words');
+  renderThemeTabs(); renderWords();
+}
+
+/* ==================== 渲染：字母 ==================== */
+function renderAlpha(){
+  document.getElementById('alphaGrid').innerHTML = ALPHABET.map(([L,w,e],i)=>
+    `<div class="alpha-card" onclick="speak('${L}! ${L} is for ${w}. ${w}!', 0.75); bounce(this)">
+      <div class="big" style="color:${ALPHA_COLORS[i%6]}">${L}${L.toLowerCase()}</div>
+      <div class="emo">${e}</div>
+      <div class="word">${w}</div>
+    </div>`).join('');
+}
+function bounce(el){
+  el.style.transform='scale(1.1)';
+  setTimeout(()=>el.style.transform='', 180);
+}
+
+/* ==================== 渲染：单词卡 ==================== */
+let curTheme = THEMES[0].id;
+function renderThemeTabs(){
+  document.getElementById('themeTabs').innerHTML = THEMES.map(t=>
+    `<div class="theme-tab ${t.id===curTheme?'on':''}" onclick="curTheme='${t.id}';renderThemeTabs();renderWords()">${t.icon} ${t.name}</div>`
+  ).join('');
+}
+function renderWords(){
+  const t = THEMES.find(x=>x.id===curTheme);
+  const learned = store.learned;
+  document.getElementById('wordGrid').innerHTML = t.words.map((w,i)=>{
+    const key = t.id+'_'+w.en;
+    return `<div class="word-card ${learned.has(key)?'learned':''}" id="wc_${t.id}_${i}" onclick="tapWord('${t.id}',${i})">
+      <span class="tick">✅</span>
+      <div class="emo">${w.e}</div>
+      <div class="en">${w.en}</div>
+      <div class="zh">${w.zh}</div>
+    </div>`;
+  }).join('');
+}
+function tapWord(tid, i){
+  const t = THEMES.find(x=>x.id===tid);
+  const w = t.words[i];
+  speak(w.en);
+  const card = document.getElementById('wc_'+tid+'_'+i);
+  card.classList.remove('play'); void card.offsetWidth; card.classList.add('play');
+  const key = tid+'_'+w.en;
+  if(!store.learned.has(key)){
+    store.learn(key);
+    card.classList.add('learned');
+    renderMap();
+  }
+}
+
+/* ==================== 游戏 1：听音找图 ==================== */
+let quiz = null;
+function learnedWords(){
+  const learned = store.learned;
+  const ws=[];
+  THEMES.forEach(t=>t.words.forEach(w=>{ if(learned.has(t.id+'_'+w.en)) ws.push(w); }));
+  return ws;
+}
+function allWords(){ const ws=[]; THEMES.forEach(t=>t.words.forEach(w=>ws.push(w))); return ws; }
+
+function startQuiz(){
+  let pool = learnedWords();
+  if(pool.length < 4) pool = THEMES[0].words.slice();   // 还没学过就用第一周的词
+  quiz = { pool, round:0, total:8, score:0 };
+  document.getElementById('gamePick').style.display='none';
+  document.getElementById('matchBox').style.display='none';
+  document.getElementById('quizBox').style.display='block';
+  nextQuiz();
+}
+function nextQuiz(){
+  if(quiz.round >= quiz.total){ endQuiz(); return; }
+  quiz.round++;
+  const pool = quiz.pool.slice().sort(()=>Math.random()-.5);
+  const answer = pool[0];
+  const opts = pool.slice(0,4).sort(()=>Math.random()-.5);
+  quiz.answer = answer;
+  document.getElementById('quizBox').innerHTML = `
+    <div class="quiz-q">第 ${quiz.round} / ${quiz.total} 题 · 听一听，点一点！</div>
+    <div class="ear-btn" onclick="speak(quiz.answer.en)">🔊</div>
+    <div class="quiz-opts">${opts.map(o=>
+      `<div class="quiz-opt" data-en="${o.en}" onclick="pickOpt(this)">${o.e}</div>`).join('')}
+    </div>
+    <div class="quiz-score">⭐ 本局星星：${quiz.score}</div>
+    <button class="btn small orange" style="margin-top:14px" onclick="quitGames()">退出游戏</button>`;
+  setTimeout(()=>speak(answer.en), 350);
+}
+function pickOpt(el){
+  if(quiz.locked) return;
+  if(el.dataset.en === quiz.answer.en){
+    quiz.locked = true;
+    el.classList.add('right');
+    quiz.score++;
+    store.stars = store.stars + 1;
+    confetti(el);
+    speak(['Great job!','Super!','Wonderful!'][Math.floor(Math.random()*3)], 0.95);
+    setTimeout(()=>{ quiz.locked=false; nextQuiz(); }, 1100);
+  } else {
+    el.classList.add('wrong');
+    speak('Try again!', 0.95);
+    setTimeout(()=>el.classList.remove('wrong'), 450);
+  }
+}
+function endQuiz(){
+  const p = PRAISES[Math.floor(Math.random()*PRAISES.length)];
+  document.getElementById('quizBox').innerHTML = `
+    <div style="font-size:4rem;margin:20px 0">${quiz.score>=6?'🏆':'🎈'}</div>
+    <div class="quiz-q">本局赢得 ${quiz.score} 颗星星！</div>
+    <p class="page-sub">${quiz.score>=6?'哇，你是超级小学霸！':'很棒啦，再玩一局会更厉害！'}</p>
+    <div class="center" style="display:flex;gap:10px;justify-content:center">
+      <button class="btn green" onclick="startQuiz()">再玩一局 🔁</button>
+      <button class="btn orange" onclick="quitGames()">休息一下 🍵</button>
+    </div>`;
+  showPraise(p[0], `赢得 ${quiz.score} 颗星星！`);
+}
+
+/* ==================== 游戏 2：翻牌配对 ==================== */
+let match = null;
+function startMatch(){
+  let pool = learnedWords();
+  if(pool.length < 4) pool = THEMES[0].words.slice();
+  const four = pool.sort(()=>Math.random()-.5).slice(0,4);
+  const cards = [...four, ...four]
+    .map((w,i)=>({w, key:i}))
+    .sort(()=>Math.random()-.5);
+  match = { cards, open:[], found:0, lock:false };
+  document.getElementById('gamePick').style.display='none';
+  document.getElementById('quizBox').style.display='none';
+  const box = document.getElementById('matchBox');
+  box.style.display='block';
+  box.innerHTML = `
+    <div class="quiz-q" style="text-align:center">翻开卡片，找到一样的好朋友！</div>
+    <div class="match-grid">${cards.map((c,i)=>
+      `<div class="mcard" id="mc${i}" onclick="flip(${i})">
+        <span class="back">❓</span><span class="face">${c.w.e}</span>
+      </div>`).join('')}
+    </div>
+    <div class="center" style="margin-top:16px">
+      <button class="btn small orange" onclick="quitGames()">退出游戏</button>
+    </div>`;
+}
+function flip(i){
+  if(match.lock) return;
+  const el = document.getElementById('mc'+i);
+  if(el.classList.contains('open')||el.classList.contains('gone')) return;
+  el.classList.add('open');
+  match.open.push(i);
+  if(match.open.length===2){
+    match.lock = true;
+    const [a,b] = match.open;
+    const same = match.cards[a].w.en === match.cards[b].w.en;
+    setTimeout(()=>{
+      if(same){
+        speak(match.cards[a].w.en);
+        document.getElementById('mc'+a).classList.add('gone');
+        document.getElementById('mc'+b).classList.add('gone');
+        match.found++;
+        store.stars = store.stars + 2;
+        confetti(el);
+        if(match.found===4){
+          setTimeout(()=>{
+            showPraise('🧠','配对全部完成！+8 ⭐');
+            startMatchEnd();
+          }, 500);
+        }
+      } else {
+        document.getElementById('mc'+a).classList.remove('open');
+        document.getElementById('mc'+b).classList.remove('open');
+      }
+      match.open=[]; match.lock=false;
+    }, same?350:750);
+  }
+}
+function startMatchEnd(){
+  document.getElementById('matchBox').innerHTML = `
+    <div style="font-size:4rem;text-align:center;margin:20px 0">🏆</div>
+    <div class="quiz-q" style="text-align:center">全部配对成功，+8 颗星星！</div>
+    <div class="center" style="display:flex;gap:10px;justify-content:center;margin-top:10px">
+      <button class="btn green" onclick="startMatch()">再玩一局 🔁</button>
+      <button class="btn orange" onclick="quitGames()">休息一下 🍵</button>
+    </div>`;
+}
+function quitGames(){
+  document.getElementById('quizBox').style.display='none';
+  document.getElementById('matchBox').style.display='none';
+  document.getElementById('gamePick').style.display='grid';
+}
+
+/* ==================== 奖励 ==================== */
+function renderRewards(){
+  const s = store.stars;
+  document.getElementById('rewardGrid').innerHTML = REWARDS.map(r=>
+    `<div class="reward-card ${s>=r.need?'unlocked':''}">
+      <div class="emo">${r.e}</div>
+      <b>${r.name}</b>
+      <small>${s>=r.need?'已解锁！':'需要 '+r.need+' ⭐'}</small>
+    </div>`).join('');
+  document.getElementById('starCount2').textContent = s;
+}
+
+/* ==================== 杂项 ==================== */
+function renderStars(){
+  document.getElementById('starCount').textContent = store.stars;
+  document.getElementById('starCount2').textContent = store.stars;
+}
+function confetti(anchor){
+  const r = anchor.getBoundingClientRect();
+  const emojis = ['🎉','⭐','🌟','✨','🎊'];
+  for(let i=0;i<8;i++){
+    const s = document.createElement('span');
+    s.className='confetti';
+    s.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    s.style.left = (r.left + r.width/2 + (Math.random()*120-60)) + 'px';
+    s.style.top  = (r.top + Math.random()*30) + 'px';
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(), 1300);
+  }
+}
+function showPraise(emo, text){
+  document.getElementById('praiseEmo').textContent = emo;
+  document.getElementById('praiseText').textContent = text;
+  document.getElementById('praise').classList.add('show');
+}
+
+/* ==================== 启动 ==================== */
+renderMap();
+renderAlpha();
+renderThemeTabs();
+renderWords();
+renderStars();
+renderRewards();
+</script>
+</body>
+</html>

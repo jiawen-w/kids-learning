@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffe9d6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>🐼 汉字魔法乐园</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+  body {
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:linear-gradient(180deg,#ffe9d6 0%,#fff7ec 45%,#e8f9ff 100%);
+    min-height:100vh; user-select:none;
+  }
+  header {
+    position:sticky; top:0; z-index:50;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 16px; background:rgba(255,255,255,.88); backdrop-filter:blur(8px);
+    box-shadow:0 2px 12px rgba(220,100,40,.14);
+  }
+  .logo { font-size:1.25rem; font-weight:800; color:#e85d2f; }
+  .star-pill {
+    background:linear-gradient(135deg,#ffd54d,#ffb300); color:#7a4a00;
+    font-weight:800; font-size:1.05rem; padding:6px 14px; border-radius:999px;
+    box-shadow:0 3px 0 #e09b00;
+  }
+  main { max-width:780px; margin:0 auto; padding:16px 14px 110px; }
+  .view { display:none; animation:pop .35s ease; }
+  .view.active { display:block; }
+  @keyframes pop { from{opacity:0; transform:scale(.96) translateY(8px);} to{opacity:1; transform:none;} }
+  h1.page-title { text-align:center; font-size:1.6rem; color:#c0392b; margin:6px 0 4px; }
+  p.page-sub { text-align:center; color:#b08968; margin-bottom:16px; font-size:.95rem; }
+
+  /* 地图 */
+  .map-path { display:flex; flex-direction:column; gap:14px; }
+  .level {
+    display:flex; align-items:center; gap:14px; background:#fff;
+    border-radius:22px; padding:14px 16px; box-shadow:0 4px 0 rgba(0,0,0,.06);
+    cursor:pointer; transition:transform .15s;
+  }
+  .level:active { transform:scale(.97); }
+  .level:nth-child(odd){ margin-right:7%; }
+  .level:nth-child(even){ margin-left:7%; }
+  .level .badge {
+    width:58px; height:58px; flex:none; border-radius:50%; display:flex;
+    align-items:center; justify-content:center; font-size:1.9rem; color:#fff;
+    box-shadow:inset 0 -4px 0 rgba(0,0,0,.15);
+  }
+  .level .info { flex:1; }
+  .level .info b { font-size:1.05rem; color:#5b3a1e; }
+  .level .info small { display:block; color:#bb9a77; margin-top:2px; }
+  .progress { height:10px; background:#ffeeda; border-radius:99px; margin-top:7px; overflow:hidden; }
+  .progress i { display:block; height:100%; border-radius:99px;
+    background:linear-gradient(90deg,#7bd86b,#3fc257); transition:width .4s ease; }
+  .level .done-flag { font-size:1.5rem; }
+
+  .btn {
+    display:inline-block; border:none; cursor:pointer; font-family:inherit;
+    font-weight:800; font-size:1.05rem; padding:12px 24px; border-radius:999px;
+    color:#fff; background:linear-gradient(135deg,#ff7e4d,#e8552f);
+    box-shadow:0 4px 0 #bd3c1a; transition:transform .12s;
+  }
+  .btn:active { transform:translateY(3px); box-shadow:0 1px 0 #bd3c1a; }
+  .btn.green { background:linear-gradient(135deg,#5fd068,#2fae4a); box-shadow:0 4px 0 #1f8c38; }
+  .btn.orange { background:linear-gradient(135deg,#ffb14d,#ff8a00); box-shadow:0 4px 0 #d57200; }
+  .btn.small { padding:8px 16px; font-size:.95rem; }
+  .center { text-align:center; }
+
+  /* 识字卡 */
+  .theme-tabs { display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; margin-bottom:8px; }
+  .theme-tab {
+    flex:none; padding:8px 14px; border-radius:999px; font-weight:800; font-size:.95rem;
+    background:#fff; color:#a06a3a; border:2px solid #ffd9b3; cursor:pointer;
+  }
+  .theme-tab.on { background:#e8552f; color:#fff; border-color:#e8552f; }
+  .group-tabs { display:flex; gap:8px; overflow-x:auto; padding-bottom:10px; margin-bottom:12px; }
+  .group-tab {
+    flex:none; padding:6px 12px; border-radius:999px; font-weight:700; font-size:.88rem;
+    background:#fff4e6; color:#a06a3a; border:2px dashed #ffc88a; cursor:pointer;
+  }
+  .group-tab.on { background:#ffb14d; color:#fff; border-color:#ffb14d; border-style:solid; }
+  .word-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:14px; }
+  .word-card {
+    background:#fff; border-radius:20px; padding:14px 8px; text-align:center;
+    box-shadow:0 5px 0 rgba(0,0,0,.07); cursor:pointer; position:relative;
+    transition:transform .15s;
+  }
+  .word-card:active { transform:scale(.93); }
+  .word-card .py { font-size:.92rem; color:#e8853a; font-weight:700; }
+  .word-card .hz { font-size:3rem; font-weight:900; color:#4a2f17; line-height:1.25; }
+  .word-card .ci { font-size:.98rem; color:#a98259; margin-top:3px; font-weight:700; }
+  .word-card .tick { position:absolute; top:8px; right:10px; font-size:1.05rem; opacity:0; transition:opacity .3s; }
+  .word-card.learned .tick { opacity:1; }
+  @keyframes wiggle { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-5deg)} 75%{transform:rotate(5deg)} }
+  .word-card.play { animation:wiggle .4s ease; }
+
+  /* 游戏 */
+  .game-pick { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .game-pick .gcard {
+    background:#fff; border-radius:22px; padding:22px 12px; text-align:center;
+    box-shadow:0 5px 0 rgba(0,0,0,.08); cursor:pointer; transition:transform .15s;
+  }
+  .game-pick .gcard:active { transform:scale(.95); }
+  .game-pick .gcard .emo { font-size:3rem; }
+  .game-pick .gcard b { display:block; margin-top:8px; color:#5b3a1e; font-size:1.05rem; }
+  .game-pick .gcard small { color:#bb9a77; }
+  .quiz-box { text-align:center; }
+  .quiz-q { font-size:1.2rem; font-weight:800; color:#c0392b; margin:10px 0 4px; }
+  .ear-btn {
+    font-size:3.2rem; background:#fff; border:4px solid #ffd54d; border-radius:50%;
+    width:96px; height:96px; cursor:pointer; margin:10px auto; display:flex;
+    align-items:center; justify-content:center; box-shadow:0 5px 0 #e7b800;
+    transition:transform .12s;
+  }
+  .ear-btn:active { transform:scale(.9); }
+  .quiz-opts { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px; }
+  .quiz-opt {
+    background:#fff; border-radius:20px; padding:14px; font-size:3.2rem; font-weight:900;
+    color:#4a2f17; box-shadow:0 5px 0 rgba(0,0,0,.08); cursor:pointer;
+    border:4px solid transparent; transition:transform .12s;
+  }
+  .quiz-opt:active { transform:scale(.93); }
+  .quiz-opt.right { border-color:#3fc257; background:#eaffe9; }
+  .quiz-opt.wrong { border-color:#ff6b6b; animation:shake .35s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+  .quiz-score { font-weight:800; color:#b08968; margin-top:14px; }
+  .match-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px; }
+  .mcard {
+    aspect-ratio:1; background:linear-gradient(135deg,#ff7e4d,#e8552f); border-radius:16px;
+    display:flex; align-items:center; justify-content:center; font-size:2rem; font-weight:900;
+    cursor:pointer; color:#fff; box-shadow:0 4px 0 #bd3c1a; transition:transform .2s;
+  }
+  .mcard.open { background:#fff; color:#4a2f17; box-shadow:0 4px 0 #ddd; }
+  .mcard.gone { opacity:0; pointer-events:none; }
+  .mcard .face { display:none; }
+  .mcard.open .face { display:block; }
+  .mcard .back { display:block; font-size:1.6rem; }
+  .mcard.open .back { display:none; }
+
+  /* 奖励 */
+  .reward-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:14px; }
+  .reward-card {
+    background:#fff; border-radius:20px; padding:18px 10px; text-align:center;
+    box-shadow:0 5px 0 rgba(0,0,0,.07);
+  }
+  .reward-card .emo { font-size:3rem; filter:grayscale(1); opacity:.35; }
+  .reward-card.unlocked .emo { filter:none; opacity:1; }
+  .reward-card b { display:block; margin-top:6px; color:#5b3a1e; }
+  .reward-card small { color:#bb9a77; }
+  .big-star-count { text-align:center; font-size:2.2rem; font-weight:900; color:#e09b00; margin:8px 0 18px; }
+
+  /* 学习计划 */
+  .plan-card { background:#fff; border-radius:20px; padding:16px 18px; margin-bottom:14px; box-shadow:0 4px 0 rgba(0,0,0,.06); }
+  .plan-card h3 { color:#c0392b; font-size:1.1rem; margin-bottom:8px; }
+  .plan-card li { margin:6px 0 6px 20px; color:#6e5536; line-height:1.55; }
+  .plan-card p.tip { margin-top:8px; color:#bb9a77; }
+  .day-row { display:flex; align-items:center; gap:10px; margin:8px 0; }
+  .day-row .dot { flex:none; width:44px; height:44px; border-radius:50%; background:#fff0dd;
+    display:flex; align-items:center; justify-content:center; font-size:1.3rem; }
+  .day-row .txt b { color:#5b3a1e; }
+  .day-row .txt small { display:block; color:#bb9a77; }
+
+  nav {
+    position:fixed; bottom:0; left:0; right:0; z-index:60;
+    display:flex; justify-content:space-around; align-items:center;
+    background:#fff; padding:8px 4px calc(8px + env(safe-area-inset-bottom));
+    box-shadow:0 -3px 14px rgba(220,100,40,.16); border-radius:22px 22px 0 0;
+  }
+  nav button {
+    border:none; background:none; cursor:pointer; font-family:inherit;
+    display:flex; flex-direction:column; align-items:center; gap:2px;
+    font-size:1.55rem; color:#bb9a77; padding:4px 8px; border-radius:14px;
+  }
+  nav button span { font-size:.7rem; font-weight:800; }
+  nav button.on { background:#fff0dd; color:#e8552f; }
+
+  .confetti { position:fixed; font-size:1.8rem; pointer-events:none; z-index:99; animation:fall 1.2s ease-in forwards; }
+  @keyframes fall { from{transform:translateY(0) rotate(0);opacity:1;} to{transform:translateY(220px) rotate(360deg);opacity:0;} }
+  .praise { position:fixed; inset:0; z-index:90; display:none; align-items:center; justify-content:center; background:rgba(160,70,30,.35); }
+  .praise.show { display:flex; }
+  .praise .box { background:#fff; border-radius:26px; padding:30px 36px; text-align:center; animation:pop .3s ease; }
+  .praise .box .emo { font-size:4rem; }
+  .praise .box b { display:block; font-size:1.4rem; color:#c0392b; margin:10px 0 4px; }
+  .praise .box small { color:#bb9a77; }
+
+  /* ---------- 手机适配 ---------- */
+  @media (max-width: 480px) {
+    header { padding:8px 12px; }
+    .logo { font-size:1.05rem; }
+    .star-pill { font-size:.95rem; padding:5px 12px; }
+    main { padding:12px 10px 100px; }
+    h1.page-title { font-size:1.35rem; }
+    p.page-sub { font-size:.88rem; }
+    .level { padding:11px 12px; gap:10px; border-radius:18px; }
+    .level:nth-child(odd){ margin-right:4%; }
+    .level:nth-child(even){ margin-left:4%; }
+    .level .badge { width:48px; height:48px; font-size:1.55rem; }
+    .level .info b { font-size:.95rem; }
+    .level .info small { font-size:.78rem; }
+    .word-grid { grid-template-columns:repeat(2,1fr); gap:10px; }
+    .word-card { padding:12px 6px; }
+    .word-card .hz { font-size:2.5rem; }
+    .word-card .py { font-size:.85rem; }
+    .word-card .ci { font-size:.9rem; }
+    .game-pick { gap:10px; }
+    .game-pick .gcard { padding:16px 10px; }
+    .game-pick .gcard .emo { font-size:2.5rem; }
+    .ear-btn { width:84px; height:84px; font-size:2.7rem; }
+    .quiz-opt { font-size:2.6rem; padding:12px; }
+    .quiz-opts { gap:10px; }
+    .match-grid { gap:8px; }
+    .mcard { font-size:1.8rem; border-radius:13px; }
+    .reward-grid { grid-template-columns:repeat(2,1fr); gap:10px; }
+    .reward-card .emo { font-size:2.5rem; }
+    .big-star-count { font-size:1.8rem; }
+    .plan-card { padding:13px 14px; border-radius:16px; }
+    .praise .box { padding:24px 26px; margin:0 20px; }
+    nav button { font-size:1.35rem; padding:3px 6px; }
+    .btn { font-size:.98rem; padding:11px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🐼 汉字魔法乐园</div>
+  <div class="star-pill">⭐ <span id="starCount">0</span></div>
+</header>
+
+<main>
+  <section class="view active" id="view-map">
+    <h1 class="page-title">🗺️ 千字冒险地图</h1>
+    <p class="page-sub">10 座大山，1000 个字宝宝等你来交朋友！</p>
+    <div class="map-path" id="mapPath"></div>
+  </section>
+
+  <section class="view" id="view-words">
+    <h1 class="page-title">🀄 字宝宝乐园</h1>
+    <p class="page-sub">点一点卡片，字宝宝就会说话，学过的会出现 ✅</p>
+    <div class="theme-tabs" id="themeTabs"></div>
+    <div class="group-tabs" id="groupTabs"></div>
+    <div class="word-grid" id="wordGrid"></div>
+  </section>
+
+  <section class="view" id="view-games">
+    <h1 class="page-title">🎮 游戏城堡</h1>
+    <p class="page-sub">玩游戏也能赚星星！</p>
+    <div class="game-pick" id="gamePick">
+      <div class="gcard" onclick="startQuiz()">
+        <div class="emo">👂</div><b>听音找字</b><small>听一听，点一点</small>
+      </div>
+      <div class="gcard" onclick="startMatch()">
+        <div class="emo">🀄</div><b>字宝宝找双胞胎</b><small>翻牌找一样的字</small>
+      </div>
+    </div>
+    <div class="quiz-box" id="quizBox" style="display:none"></div>
+    <div id="matchBox" style="display:none"></div>
+  </section>
+
+  <section class="view" id="view-reward">
+    <h1 class="page-title">⭐ 我的宝箱</h1>
+    <div class="big-star-count">⭐ × <span id="starCount2">0</span></div>
+    <p class="page-sub">攒星星，解锁神奇小伙伴！</p>
+    <div class="reward-grid" id="rewardGrid"></div>
+  </section>
+
+  <section class="view" id="view-plan">
+    <h1 class="page-title">📅 识字大计划</h1>
+    <p class="page-sub">每天 10 分钟，10 个月认识 1000 字！</p>
+
+    <div class="plan-card">
+      <h3>⏰ 每天的 10 分钟（周一到周五）</h3>
+      <div class="day-row"><div class="dot">🔁</div><div class="txt"><b>第 1 步 · 复习 3 分钟</b><small>把昨天的 5 个字宝宝再点一遍，打个招呼</small></div></div>
+      <div class="day-row"><div class="dot">🆕</div><div class="txt"><b>第 2 步 · 新朋友 4 分钟</b><small>认识 5 个新字：听发音 → 跟着读 → 用小手指在空中描一描</small></div></div>
+      <div class="day-row"><div class="dot">🎮</div><div class="txt"><b>第 3 步 · 游戏 3 分钟</b><small>玩一局「听音找字」或「找双胞胎」，赚星星！</small></div></div>
+      <p class="tip">💡 每天 5 个新字，一周就是 25 个，不知不觉就变成识字小达人。</p>
+    </div>
+
+    <div class="plan-card">
+      <h3>🎈 周末特别任务</h3>
+      <ul>
+        <li><b>周六 · 复习游戏日：</b>不学新字，只玩游戏！多玩几局「听音找字」，把这周的 25 个字都见一遍。</li>
+        <li><b>周日 · 生活找字日：</b>出门或在家"捉字"——在招牌、电梯、零食包装上找认识的字，找到一个就大声喊出来！</li>
+      </ul>
+    </div>
+
+    <div class="plan-card">
+      <h3>🗓️ 10 座大山闯关路线（约 10 个月）</h3>
+      <ul>
+        <li><b>第 1 关 · 启蒙山谷 🌱：</b>数字、身体、日月山水、小动物、一家人——最简单最常见的 100 字。</li>
+        <li><b>第 2 关 · 学堂乐园 🏫：</b>动作、说话、上学、时间、数学量词。</li>
+        <li><b>第 3 关 · 生活小镇 🏘️：</b>食物、衣服、房间、出行、颜色天气。</li>
+        <li><b>第 4 关 · 自然世界 🌍：</b>江河湖海、野生动物、花草树木、天空宇宙。</li>
+        <li><b>第 5 关 · 活力城堡 🤸：</b>小手动作、心情、说与想、五感、好习惯。</li>
+        <li><b>第 6 关 · 形容魔法 🪄：</b>大小高矮、快慢新旧、反义词碰碰乐。</li>
+        <li><b>第 7 关 · 句子积木 🧩：</b>的、了、是、在……学会它们就能读句子啦！</li>
+        <li><b>第 8 关 · 大千世界 🎡：</b>职业、购物、节日、运动、艺术科学。</li>
+        <li><b>第 9 关 · 品格星球 🌟：</b>勇敢诚实、友谊、安全、环保、中国宝贝。</li>
+        <li><b>第 10 关 · 智慧高峰 🏔️：</b>最后 100 个常用字，冲顶毕业！</li>
+      </ul>
+      <p class="tip">🏅 里程碑：认满 100 字开庆祝会 🎂 · 300 字能读简单绘本 📖 · 600 字能读大部分童话 🏰 · 1000 字毕业典礼，授予「汉字小状元」👑</p>
+    </div>
+
+    <div class="plan-card">
+      <h3>💝 给爸爸妈妈的小提示</h3>
+      <ul>
+        <li><b>先认后写：</b>6 岁重点是"见字能认"，写字可以慢慢来，别急着练字帖。</li>
+        <li><b>生活是最好的课本：</b>电梯按钮、超市价签、绘本封面，见到学过的字就请孩子来"读给你听"。</li>
+        <li><b>读错没关系：</b>多音字、相近字搞混很正常，笑着再点一遍发音就好。</li>
+        <li><b>卡住就后退：</b>觉得难了就回到上一关玩游戏，自信比进度重要。</li>
+        <li><b>固定时间：</b>每天同一时间（如晚饭后）打开网站，习惯就长出来了。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button data-v="map" class="on">🗺️<span>地图</span></button>
+  <button data-v="words">🀄<span>字卡</span></button>
+  <button data-v="games">🎮<span>游戏</span></button>
+  <button data-v="reward">⭐<span>宝箱</span></button>
+  <button data-v="plan">📅<span>计划</span></button>
+</nav>
+
+<div class="praise" id="praise" onclick="this.classList.remove('show')">
+  <div class="box">
+    <div class="emo" id="praiseEmo">🎉</div>
+    <b id="praiseText">太棒了！</b>
+    <small>点一下继续</small>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+/* ==================== 奖励 ==================== */
+const REWARDS = [
+  {need:10,  e:'🐛', name:'识字小书虫'},
+  {need:30,  e:'🦜', name:'伶俐小鹦鹉'},
+  {need:60,  e:'🦉', name:'博学猫头鹰'},
+  {need:100, e:'🐼', name:'国宝小熊猫'},
+  {need:150, e:'🦄', name:'识字独角兽'},
+  {need:220, e:'🐉', name:'中华小神龙'},
+  {need:300, e:'🏮', name:'幸运红灯笼'},
+  {need:400, e:'👑', name:'汉字小状元'},
+];
+
+/* ==================== 存档 ==================== */
+const store = {
+  get stars(){ return +(localStorage.getItem('hz_stars')||0); },
+  set stars(v){ localStorage.setItem('hz_stars', v); renderStars(); renderRewards(); },
+  get learned(){ try{ return new Set(JSON.parse(localStorage.getItem('hz_learned')||'[]')); }catch(e){ return new Set(); } },
+  learn(ch){ const s=this.learned; s.add(ch); localStorage.setItem('hz_learned', JSON.stringify([...s])); },
+};
+
+/* ==================== 发音（中文） ==================== */
+let zhVoice = null;
+function pickVoice(){
+  const vs = speechSynthesis.getVoices().filter(v=>v.lang.startsWith('zh'));
+  zhVoice = vs.find(v=>/Tingting|Ting-Ting|Xiaoxiao|Meijia|普通话|Mandarin/i.test(v.name)) || vs[0] || null;
+}
+if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(text, rate){
+  if(!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang='zh-CN'; u.rate=rate||0.78; u.pitch=1.1;
+  if(zhVoice) u.voice=zhVoice;
+  speechSynthesis.speak(u);
+}
+
+/* ==================== 导航 ==================== */
+document.querySelectorAll('nav button').forEach(b=>{ b.onclick=()=>showView(b.dataset.v); });
+function showView(v){
+  document.querySelectorAll('.view').forEach(s=>s.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
+  window.scrollTo(0,0);
+}
+
+/* ==================== 地图 ==================== */
+function levelChars(L){ return L.groups.flatMap(g=>g.c); }
+function renderMap(){
+  const learned = store.learned;
+  document.getElementById('mapPath').innerHTML = HANZI.map((L,i)=>{
+    const cs = levelChars(L);
+    const done = cs.filter(c=>learned.has(c[0])).length;
+    const pct = Math.round(done/cs.length*100);
+    return `<div class="level" onclick="openLevel(${i})">
+      <div class="badge" style="background:${L.color}">${L.icon}</div>
+      <div class="info">
+        <b>第 ${i+1} 关 · ${L.name}</b>
+        <small>认识了 ${done} / ${cs.length} 个字宝宝</small>
+        <div class="progress"><i style="width:${pct}%"></i></div>
+      </div>
+      <div class="done-flag">${pct===100?'🏅':''}</div>
+    </div>`;
+  }).join('');
+}
+let curLevel = 0, curGroup = 0;
+function openLevel(i){
+  curLevel = i; curGroup = 0;
+  showView('words');
+  renderTabs(); renderWords();
+}
+
+/* ==================== 字卡 ==================== */
+function renderTabs(){
+  document.getElementById('themeTabs').innerHTML = HANZI.map((L,i)=>
+    `<div class="theme-tab ${i===curLevel?'on':''}" onclick="curLevel=${i};curGroup=0;renderTabs();renderWords()">${L.icon} ${L.name}</div>`
+  ).join('');
+  document.getElementById('groupTabs').innerHTML = HANZI[curLevel].groups.map((g,j)=>
+    `<div class="group-tab ${j===curGroup?'on':''}" onclick="curGroup=${j};renderTabs();renderWords()">${g.g}</div>`
+  ).join('');
+}
+function renderWords(){
+  const learned = store.learned;
+  const g = HANZI[curLevel].groups[curGroup];
+  document.getElementById('wordGrid').innerHTML = g.c.map((c,i)=>
+    `<div class="word-card ${learned.has(c[0])?'learned':''}" id="wc_${i}" onclick="tapChar(${i})">
+      <span class="tick">✅</span>
+      <div class="py">${c[1]}</div>
+      <div class="hz">${c[0]}</div>
+      <div class="ci">${c[2]}</div>
+    </div>`
+  ).join('');
+}
+function tapChar(i){
+  const c = HANZI[curLevel].groups[curGroup].c[i];
+  speak(`${c[0]}。${c[2]}。`);
+  const card = document.getElementById('wc_'+i);
+  card.classList.remove('play'); void card.offsetWidth; card.classList.add('play');
+  if(!store.learned.has(c[0])){
+    store.learn(c[0]);
+    card.classList.add('learned');
+    renderMap();
+  }
+}
+
+/* ==================== 题库 ==================== */
+function learnedEntries(){
+  const learned = store.learned, out=[];
+  HANZI.forEach(L=>L.groups.forEach(g=>g.c.forEach(c=>{ if(learned.has(c[0])) out.push(c); })));
+  return out;
+}
+
+/* ==================== 游戏1：听音找字 ==================== */
+let quiz = null;
+function startQuiz(){
+  let pool = learnedEntries();
+  if(pool.length < 8) pool = HANZI[0].groups[0].c.slice();
+  quiz = { pool, round:0, total:8, score:0 };
+  document.getElementById('gamePick').style.display='none';
+  document.getElementById('matchBox').style.display='none';
+  document.getElementById('quizBox').style.display='block';
+  nextQuiz();
+}
+function nextQuiz(){
+  if(quiz.round >= quiz.total){ endQuiz(); return; }
+  quiz.round++;
+  const pool = quiz.pool.slice().sort(()=>Math.random()-.5);
+  const ans = pool[0];
+  // 干扰项：避开同音字、避开出现在词语里的字
+  const others = pool.slice(1).filter(c=>c[1]!==ans[1] && !ans[2].includes(c[0])).slice(0,3);
+  const opts = [ans, ...others].sort(()=>Math.random()-.5);
+  quiz.answer = ans;
+  document.getElementById('quizBox').innerHTML = `
+    <div class="quiz-q">第 ${quiz.round} / ${quiz.total} 题 · 听一听，找一找！</div>
+    <div class="ear-btn" onclick="sayAnswer()">🔊</div>
+    <div class="quiz-opts">${opts.map(o=>
+      `<div class="quiz-opt" data-ch="${o[0]}" onclick="pickOpt(this)">${o[0]}</div>`).join('')}
+    </div>
+    <div class="quiz-score">⭐ 本局星星：${quiz.score}</div>
+    <button class="btn small orange" style="margin-top:14px" onclick="quitGames()">退出游戏</button>`;
+  setTimeout(sayAnswer, 350);
+}
+function sayAnswer(){
+  const a = quiz.answer;
+  speak(`${a[2]}，的，${a[0]}`);
+}
+function pickOpt(el){
+  if(quiz.locked) return;
+  if(el.dataset.ch === quiz.answer[0]){
+    quiz.locked = true;
+    el.classList.add('right');
+    quiz.score++;
+    store.stars = store.stars + 1;
+    confetti(el);
+    speak(['真棒！','太厉害了！','答对啦！'][Math.floor(Math.random()*3)], 0.95);
+    setTimeout(()=>{ quiz.locked=false; nextQuiz(); }, 1100);
+  } else {
+    el.classList.add('wrong');
+    speak('再想一想哦', 0.95);
+    setTimeout(()=>el.classList.remove('wrong'), 450);
+  }
+}
+function endQuiz(){
+  document.getElementById('quizBox').innerHTML = `
+    <div style="font-size:4rem;margin:20px 0">${quiz.score>=6?'🏆':'🎈'}</div>
+    <div class="quiz-q">本局赢得 ${quiz.score} 颗星星！</div>
+    <p class="page-sub">${quiz.score>=6?'哇，你是识字小神童！':'很棒啦，再玩一局会更厉害！'}</p>
+    <div class="center" style="display:flex;gap:10px;justify-content:center">
+      <button class="btn green" onclick="startQuiz()">再玩一局 🔁</button>
+      <button class="btn orange" onclick="quitGames()">休息一下 🍵</button>
+    </div>`;
+  showPraise(quiz.score>=6?'🏆':'🎈', `赢得 ${quiz.score} 颗星星！`);
+}
+
+/* ==================== 游戏2：找双胞胎 ==================== */
+let match = null;
+function startMatch(){
+  let pool = learnedEntries();
+  if(pool.length < 4) pool = HANZI[0].groups[0].c.slice();
+  const four = pool.sort(()=>Math.random()-.5).slice(0,4);
+  const cards = [...four, ...four].sort(()=>Math.random()-.5);
+  match = { cards, open:[], found:0, lock:false };
+  document.getElementById('gamePick').style.display='none';
+  document.getElementById('quizBox').style.display='none';
+  const box = document.getElementById('matchBox');
+  box.style.display='block';
+  box.innerHTML = `
+    <div class="quiz-q" style="text-align:center">翻开卡片，帮字宝宝找到双胞胎！</div>
+    <div class="match-grid">${cards.map((c,i)=>
+      `<div class="mcard" id="mc${i}" onclick="flip(${i})">
+        <span class="back">❓</span><span class="face">${c[0]}</span>
+      </div>`).join('')}
+    </div>
+    <div class="center" style="margin-top:16px">
+      <button class="btn small orange" onclick="quitGames()">退出游戏</button>
+    </div>`;
+}
+function flip(i){
+  if(match.lock) return;
+  const el = document.getElementById('mc'+i);
+  if(el.classList.contains('open')||el.classList.contains('gone')) return;
+  el.classList.add('open');
+  speak(match.cards[i][0], 0.9);
+  match.open.push(i);
+  if(match.open.length===2){
+    match.lock = true;
+    const [a,b] = match.open;
+    const same = match.cards[a][0] === match.cards[b][0];
+    setTimeout(()=>{
+      if(same){
+        speak(`${match.cards[a][0]}。${match.cards[a][2]}。`);
+        document.getElementById('mc'+a).classList.add('gone');
+        document.getElementById('mc'+b).classList.add('gone');
+        match.found++;
+        store.stars = store.stars + 2;
+        confetti(el);
+        if(match.found===4){
+          setTimeout(()=>{
+            showPraise('🀄','双胞胎全找到啦！+8 ⭐');
+            matchEnd();
+          }, 500);
+        }
+      } else {
+        document.getElementById('mc'+a).classList.remove('open');
+        document.getElementById('mc'+b).classList.remove('open');
+      }
+      match.open=[]; match.lock=false;
+    }, same?400:800);
+  }
+}
+function matchEnd(){
+  document.getElementById('matchBox').innerHTML = `
+    <div style="font-size:4rem;text-align:center;margin:20px 0">🏆</div>
+    <div class="quiz-q" style="text-align:center">全部找到，+8 颗星星！</div>
+    <div class="center" style="display:flex;gap:10px;justify-content:center;margin-top:10px">
+      <button class="btn green" onclick="startMatch()">再玩一局 🔁</button>
+      <button class="btn orange" onclick="quitGames()">休息一下 🍵</button>
+    </div>`;
+}
+function quitGames(){
+  document.getElementById('quizBox').style.display='none';
+  document.getElementById('matchBox').style.display='none';
+  document.getElementById('gamePick').style.display='grid';
+}
+
+/* ==================== 奖励 / 杂项 ==================== */
+function renderRewards(){
+  const s = store.stars;
+  document.getElementById('rewardGrid').innerHTML = REWARDS.map(r=>
+    `<div class="reward-card ${s>=r.need?'unlocked':''}">
+      <div class="emo">${r.e}</div><b>${r.name}</b>
+      <small>${s>=r.need?'已解锁！':'需要 '+r.need+' ⭐'}</small>
+    </div>`).join('');
+  document.getElementById('starCount2').textContent = s;
+}
+function renderStars(){
+  document.getElementById('starCount').textContent = store.stars;
+  document.getElementById('starCount2').textContent = store.stars;
+}
+function confetti(anchor){
+  const r = anchor.getBoundingClientRect();
+  const emojis = ['🎉','⭐','🌟','✨','🎊'];
+  for(let i=0;i<8;i++){
+    const s = document.createElement('span');
+    s.className='confetti';
+    s.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    s.style.left = (r.left + r.width/2 + (Math.random()*120-60)) + 'px';
+    s.style.top  = (r.top + Math.random()*30) + 'px';
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(), 1300);
+  }
+}
+function showPraise(emo, text){
+  document.getElementById('praiseEmo').textContent = emo;
+  document.getElementById('praiseText').textContent = text;
+  document.getElementById('praise').classList.add('show');
+}
+
+renderMap(); renderTabs(); renderWords(); renderStars(); renderRewards();
+</script>
+</body>
+</html>

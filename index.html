@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffd9ec">
+<title>🎈 宝贝学习乐园</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+  body {
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    min-height:100vh; user-select:none;
+    background:linear-gradient(160deg,#ffd9ec 0%,#fff6d6 50%,#d6f3ff 100%);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:24px 16px;
+  }
+  h1 { color:#7b4dff; font-size:2rem; text-align:center; margin-bottom:8px; }
+  p.sub { color:#a08bc8; text-align:center; margin-bottom:30px; font-size:1rem; }
+  .cards { display:flex; gap:22px; flex-wrap:wrap; justify-content:center; width:100%; max-width:720px; }
+  a.card {
+    flex:1 1 260px; max-width:330px; text-decoration:none;
+    background:#fff; border-radius:28px; padding:34px 20px; text-align:center;
+    box-shadow:0 8px 0 rgba(0,0,0,.08);
+    transition:transform .15s;
+  }
+  a.card:active { transform:scale(.96); }
+  a.card .emo { font-size:4.2rem; display:block; }
+  a.card b { display:block; font-size:1.4rem; margin:14px 0 6px; }
+  a.card small { color:#9aa; font-size:.95rem; line-height:1.5; display:block; }
+  a.card .go {
+    display:inline-block; margin-top:16px; font-weight:800; color:#fff;
+    padding:10px 26px; border-radius:999px; font-size:1.05rem;
+  }
+  .en b { color:#5a3db8; }
+  .en .go { background:linear-gradient(135deg,#8a5cff,#6a3df5); box-shadow:0 4px 0 #5630c9; }
+  .zh b { color:#c0392b; }
+  .zh .go { background:linear-gradient(135deg,#ff7e4d,#e8552f); box-shadow:0 4px 0 #bd3c1a; }
+  footer { margin-top:34px; color:#b8a8d8; font-size:.85rem; text-align:center; }
+  @media (max-width:480px){
+    h1 { font-size:1.5rem; }
+    a.card { padding:26px 16px; }
+    a.card .emo { font-size:3.4rem; }
+  }
+</style>
+</head>
+<body>
+  <h1>🎈 宝贝学习乐园</h1>
+  <p class="sub">每天一点点，快乐变厉害！选一个开始玩吧 👇</p>
+  <div class="cards">
+    <a class="card en" href="english/">
+      <span class="emo">🌈</span>
+      <b>英语魔法乐园</b>
+      <small>8 周冒险 · 字母、单词、小游戏<br>从 Hello 开始的英语之旅</small>
+      <span class="go">出发 Go!</span>
+    </a>
+    <a class="card zh" href="hanzi/">
+      <span class="emo">🐼</span>
+      <b>汉字魔法乐园</b>
+      <small>10 关闯关 · 1000 个常用字<br>听音找字、翻牌配对赚星星</small>
+      <span class="go">出发啦！</span>
+    </a>
+  </div>
+  <footer>⭐ 学习进度保存在本机浏览器里 · 换设备会重新开始</footer>
+</body>
+</html>
