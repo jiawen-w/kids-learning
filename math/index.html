@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#d4f5e0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>🧮 数学魔法乐园</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+  body {
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:linear-gradient(180deg,#d4f5e0 0%,#f3fff0 45%,#e0f3ff 100%);
+    min-height:100vh; user-select:none;
+  }
+  header {
+    position:sticky; top:0; z-index:50;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 16px; background:rgba(255,255,255,.88); backdrop-filter:blur(8px);
+    box-shadow:0 2px 12px rgba(30,150,90,.14);
+  }
+  .logo { font-size:1.25rem; font-weight:800; color:#0e9f6e; }
+  .star-pill {
+    background:linear-gradient(135deg,#ffd54d,#ffb300); color:#7a4a00;
+    font-weight:800; font-size:1.05rem; padding:6px 14px; border-radius:999px;
+    box-shadow:0 3px 0 #e09b00;
+  }
+  main { max-width:780px; margin:0 auto; padding:16px 14px 110px; }
+  .view { display:none; animation:pop .35s ease; }
+  .view.active { display:block; }
+  @keyframes pop { from{opacity:0; transform:scale(.96) translateY(8px);} to{opacity:1; transform:none;} }
+  h1.page-title { text-align:center; font-size:1.6rem; color:#0b7a55; margin:6px 0 4px; }
+  p.page-sub { text-align:center; color:#7eaf95; margin-bottom:16px; font-size:.95rem; }
+
+  /* 地图 */
+  .map-path { display:flex; flex-direction:column; gap:14px; }
+  .level {
+    display:flex; align-items:center; gap:14px; background:#fff;
+    border-radius:22px; padding:14px 16px; box-shadow:0 4px 0 rgba(0,0,0,.06);
+    cursor:pointer; transition:transform .15s;
+  }
+  .level:active { transform:scale(.97); }
+  .level:nth-child(odd){ margin-right:7%; }
+  .level:nth-child(even){ margin-left:7%; }
+  .level .badge {
+    width:58px; height:58px; flex:none; border-radius:50%; display:flex;
+    align-items:center; justify-content:center; font-size:1.9rem; color:#fff;
+    box-shadow:inset 0 -4px 0 rgba(0,0,0,.15);
+  }
+  .level .info { flex:1; }
+  .level .info b { font-size:1.05rem; color:#234d3a; }
+  .level .info small { display:block; color:#8fb5a2; margin-top:2px; }
+  .progress { height:10px; background:#e2f5ea; border-radius:99px; margin-top:7px; overflow:hidden; }
+  .progress i { display:block; height:100%; border-radius:99px;
+    background:linear-gradient(90deg,#7bd86b,#3fc257); transition:width .4s ease; }
+  .level .done-flag { font-size:1.5rem; }
+
+  .btn {
+    display:inline-block; border:none; cursor:pointer; font-family:inherit;
+    font-weight:800; font-size:1.05rem; padding:12px 24px; border-radius:999px;
+    color:#fff; background:linear-gradient(135deg,#2fc274,#0e9f6e);
+    box-shadow:0 4px 0 #0a7a52; transition:transform .12s;
+  }
+  .btn:active { transform:translateY(3px); box-shadow:0 1px 0 #0a7a52; }
+  .btn.purple { background:linear-gradient(135deg,#8a5cff,#6a3df5); box-shadow:0 4px 0 #5630c9; }
+  .btn.orange { background:linear-gradient(135deg,#ffb14d,#ff8a00); box-shadow:0 4px 0 #d57200; }
+  .btn.big { font-size:1.2rem; padding:15px 36px; }
+  .btn.small { padding:8px 16px; font-size:.95rem; }
+  .center { text-align:center; }
+
+  /* 学一学 */
+  .theme-tabs { display:flex; gap:8px; overflow-x:auto; padding-bottom:10px; margin-bottom:12px; }
+  .theme-tab {
+    flex:none; padding:8px 14px; border-radius:999px; font-weight:800; font-size:.95rem;
+    background:#fff; color:#3a8a64; border:2px solid #bfe8d2; cursor:pointer;
+  }
+  .theme-tab.on { background:#0e9f6e; color:#fff; border-color:#0e9f6e; }
+  .word-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:14px; }
+  .word-card {
+    background:#fff; border-radius:20px; padding:16px 10px; text-align:center;
+    box-shadow:0 5px 0 rgba(0,0,0,.07); cursor:pointer; position:relative;
+    transition:transform .15s; overflow:hidden;
+  }
+  .word-card:active { transform:scale(.93); }
+  .word-card .area { min-height:74px; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:4px; }
+  .word-card .sub { font-size:.95rem; color:#8fb5a2; margin-top:6px; font-weight:700; }
+  .word-card .tick { position:absolute; top:8px; right:10px; font-size:1.05rem; opacity:0; transition:opacity .3s; }
+  .word-card.learned .tick { opacity:1; }
+  @keyframes wiggle { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-5deg)} 75%{transform:rotate(5deg)} }
+  .word-card.play { animation:wiggle .4s ease; }
+  .bignum { font-size:2.8rem; font-weight:900; color:#0b7a55; line-height:1.1; }
+  .emorow { font-size:1.15rem; letter-spacing:2px; line-height:1.4; word-break:break-all; }
+  .pairrow { font-size:1.05rem; font-weight:800; color:#234d3a; display:flex; align-items:center; gap:8px; }
+  .pairrow .e { font-size:2rem; }
+  .formula { font-size:1.7rem; font-weight:900; color:#0b7a55; }
+
+  /* CSS 图形 */
+  .shp { display:inline-block; }
+  .shp.circle { width:58px; height:58px; border-radius:50%; background:#ff6b6b; }
+  .shp.square { width:54px; height:54px; background:#54a0ff; border-radius:6px; }
+  .shp.rect { width:76px; height:44px; background:#feca57; border-radius:6px; }
+  .shp.tri { width:0; height:0; border-left:33px solid transparent; border-right:33px solid transparent; border-bottom:56px solid #1dd1a1; }
+  .shp.star { font-size:3.2rem; line-height:1; }
+  .shp.heart { font-size:3.2rem; line-height:1; }
+
+  /* 闯关 */
+  .quiz-wrap { margin-top:18px; }
+  .quiz-box { text-align:center; background:#fff; border-radius:24px; padding:20px 14px; box-shadow:0 5px 0 rgba(0,0,0,.07); }
+  .quiz-q { font-size:1.15rem; font-weight:800; color:#0b7a55; margin-bottom:8px; }
+  .quiz-prompt { min-height:90px; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:8px; margin:10px 0; }
+  .quiz-prompt .emoji-pile { font-size:1.7rem; letter-spacing:3px; line-height:1.5; word-break:break-all; max-width:420px; }
+  .quiz-prompt .gone { opacity:.22; text-decoration:line-through; }
+  .quiz-prompt .bigq { font-size:2.4rem; font-weight:900; color:#234d3a; }
+  .vsbox { display:flex; gap:14px; justify-content:center; }
+  .vsbox .side {
+    background:#f2fbf6; border:3px dashed #bfe8d2; border-radius:16px;
+    padding:10px 12px; min-width:110px; max-width:170px;
+    font-size:1.4rem; letter-spacing:2px; word-break:break-all; line-height:1.4;
+  }
+  .vsbox .side b { display:block; font-size:.9rem; color:#3a8a64; margin-bottom:4px; letter-spacing:0; }
+  .ear-btn {
+    font-size:2.2rem; background:#fff; border:4px solid #ffd54d; border-radius:50%;
+    width:68px; height:68px; cursor:pointer; margin:4px auto; display:flex;
+    align-items:center; justify-content:center; box-shadow:0 4px 0 #e7b800;
+    transition:transform .12s;
+  }
+  .ear-btn:active { transform:scale(.9); }
+  .quiz-opts { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+  .quiz-opt {
+    background:#f7fdf9; border-radius:18px; padding:16px 8px; font-size:1.9rem; font-weight:900;
+    color:#234d3a; box-shadow:0 4px 0 rgba(0,0,0,.08); cursor:pointer;
+    border:4px solid #e3f3ea; transition:transform .12s;
+    display:flex; align-items:center; justify-content:center; min-height:76px;
+  }
+  .quiz-opt:active { transform:scale(.93); }
+  .quiz-opt.right { border-color:#3fc257; background:#eaffe9; }
+  .quiz-opt.wrong { border-color:#ff6b6b; animation:shake .35s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+  .quiz-score { font-weight:800; color:#7eaf95; margin-top:12px; }
+
+  /* 奖励 */
+  .reward-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:14px; }
+  .reward-card { background:#fff; border-radius:20px; padding:18px 10px; text-align:center; box-shadow:0 5px 0 rgba(0,0,0,.07); }
+  .reward-card .emo { font-size:3rem; filter:grayscale(1); opacity:.35; }
+  .reward-card.unlocked .emo { filter:none; opacity:1; }
+  .reward-card b { display:block; margin-top:6px; color:#234d3a; }
+  .reward-card small { color:#8fb5a2; }
+  .big-star-count { text-align:center; font-size:2.2rem; font-weight:900; color:#e09b00; margin:8px 0 18px; }
+
+  /* 计划 */
+  .plan-card { background:#fff; border-radius:20px; padding:16px 18px; margin-bottom:14px; box-shadow:0 4px 0 rgba(0,0,0,.06); }
+  .plan-card h3 { color:#0b7a55; font-size:1.1rem; margin-bottom:8px; }
+  .plan-card li { margin:6px 0 6px 20px; color:#46604f; line-height:1.55; }
+  .plan-card p.tip { margin-top:8px; color:#8fb5a2; }
+  .day-row { display:flex; align-items:center; gap:10px; margin:8px 0; }
+  .day-row .dot { flex:none; width:44px; height:44px; border-radius:50%; background:#e2f5ea;
+    display:flex; align-items:center; justify-content:center; font-size:1.3rem; }
+  .day-row .txt b { color:#234d3a; }
+  .day-row .txt small { display:block; color:#8fb5a2; }
+
+  nav {
+    position:fixed; bottom:0; left:0; right:0; z-index:60;
+    display:flex; justify-content:space-around; align-items:center;
+    background:#fff; padding:8px 4px calc(8px + env(safe-area-inset-bottom));
+    box-shadow:0 -3px 14px rgba(30,150,90,.16); border-radius:22px 22px 0 0;
+  }
+  nav button {
+    border:none; background:none; cursor:pointer; font-family:inherit;
+    display:flex; flex-direction:column; align-items:center; gap:2px;
+    font-size:1.55rem; color:#8fb5a2; padding:4px 8px; border-radius:14px;
+  }
+  nav button span { font-size:.7rem; font-weight:800; }
+  nav button.on { background:#e2f5ea; color:#0e9f6e; }
+
+  .confetti { position:fixed; font-size:1.8rem; pointer-events:none; z-index:99; animation:fall 1.2s ease-in forwards; }
+  @keyframes fall { from{transform:translateY(0) rotate(0);opacity:1;} to{transform:translateY(220px) rotate(360deg);opacity:0;} }
+  .praise { position:fixed; inset:0; z-index:90; display:none; align-items:center; justify-content:center; background:rgba(20,110,70,.35); }
+  .praise.show { display:flex; }
+  .praise .box { background:#fff; border-radius:26px; padding:30px 36px; text-align:center; animation:pop .3s ease; }
+  .praise .box .emo { font-size:4rem; }
+  .praise .box b { display:block; font-size:1.4rem; color:#0b7a55; margin:10px 0 4px; }
+  .praise .box small { color:#8fb5a2; }
+
+  /* 手机适配 */
+  @media (max-width: 480px) {
+    header { padding:8px 12px; }
+    .logo { font-size:1.05rem; }
+    .star-pill { font-size:.95rem; padding:5px 12px; }
+    main { padding:12px 10px 100px; }
+    h1.page-title { font-size:1.35rem; }
+    p.page-sub { font-size:.88rem; }
+    .level { padding:11px 12px; gap:10px; border-radius:18px; }
+    .level:nth-child(odd){ margin-right:4%; }
+    .level:nth-child(even){ margin-left:4%; }
+    .level .badge { width:48px; height:48px; font-size:1.55rem; }
+    .level .info b { font-size:.95rem; }
+    .level .info small { font-size:.78rem; }
+    .word-grid { grid-template-columns:repeat(2,1fr); gap:10px; }
+    .bignum { font-size:2.3rem; }
+    .formula { font-size:1.4rem; }
+    .quiz-opt { font-size:1.6rem; padding:12px 6px; min-height:64px; }
+    .quiz-opts { gap:9px; }
+    .quiz-prompt .emoji-pile { font-size:1.45rem; }
+    .vsbox .side { min-width:90px; font-size:1.2rem; }
+    .reward-grid { grid-template-columns:repeat(2,1fr); gap:10px; }
+    .reward-card .emo { font-size:2.5rem; }
+    .big-star-count { font-size:1.8rem; }
+    .plan-card { padding:13px 14px; border-radius:16px; }
+    .praise .box { padding:24px 26px; margin:0 20px; }
+    nav button { font-size:1.35rem; padding:3px 6px; }
+    .btn { font-size:.98rem; padding:11px 20px; }
+    .btn.big { font-size:1.08rem; padding:13px 28px; }
+    .shp.circle { width:46px; height:46px; }
+    .shp.square { width:44px; height:44px; }
+    .shp.rect { width:62px; height:36px; }
+    .shp.tri { border-left-width:26px; border-right-width:26px; border-bottom-width:44px; }
+    .shp.star, .shp.heart { font-size:2.6rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🧮 数学魔法乐园</div>
+  <div class="star-pill">⭐ <span id="starCount">0</span></div>
+</header>
+
+<main>
+  <section class="view active" id="view-map">
+    <h1 class="page-title">🗺️ 数学冒险地图</h1>
+    <p class="page-sub">8 座魔法岛，先学一学，再闯关赢奖牌！</p>
+    <div class="map-path" id="mapPath"></div>
+  </section>
+
+  <section class="view" id="view-learn">
+    <h1 class="page-title">📚 学一学</h1>
+    <p class="page-sub">点卡片听讲解，学完就按下面的大按钮去闯关！</p>
+    <div class="theme-tabs" id="themeTabs"></div>
+    <div class="word-grid" id="wordGrid"></div>
+    <div class="center" style="margin-top:20px">
+      <button class="btn big purple" onclick="startQuiz(curLevel)">🚀 开始闯关（10 题）</button>
+    </div>
+    <div class="quiz-wrap" id="quizWrap" style="display:none"></div>
+  </section>
+
+  <section class="view" id="view-challenge">
+    <h1 class="page-title">🚀 星星大挑战</h1>
+    <p class="page-sub">把学过的本领混在一起考考你，敢来吗？</p>
+    <div class="center" id="chStart">
+      <div style="font-size:4rem;margin:18px 0">🎯</div>
+      <button class="btn big" onclick="startQuiz(-1)">⚡ 开始挑战（10 题）</button>
+      <p class="page-sub" style="margin-top:14px">题目来自你已经拿到奖牌的岛屿哦</p>
+    </div>
+    <div class="quiz-wrap" id="chWrap" style="display:none"></div>
+  </section>
+
+  <section class="view" id="view-reward">
+    <h1 class="page-title">⭐ 我的宝箱</h1>
+    <div class="big-star-count">⭐ × <span id="starCount2">0</span></div>
+    <p class="page-sub">攒星星，解锁神奇小伙伴！</p>
+    <div class="reward-grid" id="rewardGrid"></div>
+  </section>
+
+  <section class="view" id="view-plan">
+    <h1 class="page-title">📅 数学小计划</h1>
+    <p class="page-sub">每天 10 分钟，3 个月闯完 8 座岛！</p>
+
+    <div class="plan-card">
+      <h3>⏰ 每天的 10 分钟（周一到周五）</h3>
+      <div class="day-row"><div class="dot">📚</div><div class="txt"><b>第 1 步 · 学一学 4 分钟</b><small>点 3~5 张卡片，听一听今天的数学小知识</small></div></div>
+      <div class="day-row"><div class="dot">🚀</div><div class="txt"><b>第 2 步 · 闯一关 4 分钟</b><small>做 10 道闯关题，答对 8 题就能赢奖牌！</small></div></div>
+      <div class="day-row"><div class="dot">🖐️</div><div class="txt"><b>第 3 步 · 动手玩 2 分钟</b><small>用手指、积木或水果，把刚才的题摆出来再算一遍</small></div></div>
+      <p class="tip">💡 同一座岛可以反复闯关，越闯越熟练，星星也越多！</p>
+    </div>
+
+    <div class="plan-card">
+      <h3>🎈 周末特别任务</h3>
+      <ul>
+        <li><b>周六 · 星星大挑战日：</b>玩 2~3 局「星星大挑战」，把学过的本领混着练。</li>
+        <li><b>周日 · 生活数学日：</b>逛超市数水果、上楼梯数台阶、分糖果做减法——生活里到处是数学题！</li>
+      </ul>
+    </div>
+
+    <div class="plan-card">
+      <h3>🗓️ 8 座魔法岛闯关路线（约 3 个月）</h3>
+      <ul>
+        <li><b>第 1~2 周 · 数数小镇 🔢：</b>认识 1~10，看到东西就能数出来。</li>
+        <li><b>第 3 周 · 比一比 ⚖️：</b>大小、多少、长短、高矮，一眼就分清。</li>
+        <li><b>第 4~5 周 · 加法森林 ➕：</b>10 以内加法，加法就是"合起来"。</li>
+        <li><b>第 6~7 周 · 减法山洞 ➖：</b>10 以内减法，减法就是"拿走了"。</li>
+        <li><b>第 8 周 · 图形王国 🔷：</b>圆形、三角形、正方形……找找家里的图形。</li>
+        <li><b>第 9 周 · 大数火山 🌋：</b>认识 11~20，知道"十和几"。</li>
+        <li><b>第 10~11 周 · 计算城堡 🏰：</b>20 以内加减法，凑十法小妙招。</li>
+        <li><b>第 12 周 · 生活魔法塔 🕐：</b>认识钟表整点、找规律，毕业啦！</li>
+      </ul>
+      <p class="tip">🏅 每座岛答对 8 题拿奖牌；8 块奖牌集齐，就是「数学小博士」！</p>
+    </div>
+
+    <div class="plan-card">
+      <h3>💝 给爸爸妈妈的小提示</h3>
+      <ul>
+        <li><b>手指就是计算器：</b>6 岁用手指、实物算数完全正常，不用急着心算。</li>
+        <li><b>错了不要紧：</b>题目答错只会温柔提示"再想一想"，多试几次就会了。</li>
+        <li><b>生活即数学：</b>分餐具、数台阶、看钟表，比刷题有用得多。</li>
+        <li><b>感觉难就后退：</b>减法卡住就回去玩加法岛，自信最重要。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button data-v="map" class="on">🗺️<span>地图</span></button>
+  <button data-v="learn">📚<span>学一学</span></button>
+  <button data-v="challenge">🚀<span>挑战</span></button>
+  <button data-v="reward">⭐<span>宝箱</span></button>
+  <button data-v="plan">📅<span>计划</span></button>
+</nav>
+
+<div class="praise" id="praise" onclick="this.classList.remove('show')">
+  <div class="box">
+    <div class="emo" id="praiseEmo">🎉</div>
+    <b id="praiseText">太棒了！</b>
+    <small>点一下继续</small>
+  </div>
+</div>
+
+<script>
+/* ==================== 工具 ==================== */
+const CN = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十'];
+const EMOJIS = ['🍎','🍓','🐰','⭐','🎈','🐟','🌸','🍪','🦋','🐥'];
+const rnd = n => Math.floor(Math.random()*n);
+const pick = a => a[rnd(a.length)];
+function shuffle(a){ return a.slice().sort(()=>Math.random()-.5); }
+function pile(e,n){ return e.repeat(n); }
+
+/* ==================== 关卡 ==================== */
+const LEVELS = [
+{id:'count', name:'数数小镇', icon:'🔢', color:'#ff6b6b', desc:'认识 1~10',
+  cards(){
+    return Array.from({length:10},(_,i)=>{
+      const n=i+1, e=EMOJIS[i];
+      return { area:`<div class="bignum">${n}</div><div class="emorow">${pile(e,n)}</div>`,
+        sub:CN[n], say:`${n}。${CN[n]}。数一数：${Array.from({length:n},(_,k)=>k+1).join('，')}。` };
+    });
+  },
+  gen(){
+    const n=rnd(10)+1, e=pick(EMOJIS);
+    const opts=new Set([n]); while(opts.size<4) opts.add(rnd(10)+1);
+    return { say:'数一数，一共有几个？',
+      prompt:`<div class="emoji-pile">${pile(e,n)}</div>`,
+      options:shuffle([...opts]).map(v=>({h:v, ok:v===n})) };
+  }},
+{id:'compare', name:'比一比', icon:'⚖️', color:'#ff9f43', desc:'大小 · 多少 · 长短',
+  cards(){
+    const pairs=[
+      ['大 和 小','🐘','大象大，蚂蚁小','🐜'],
+      ['多 和 少','🍎🍎🍎🍎🍎','五个苹果多，一个苹果少','🍎'],
+      ['长 和 短','📏','尺子长，橡皮短','🧽'],
+      ['高 和 矮','🦒','长颈鹿高，小兔子矮','🐰'],
+      ['轻 和 重','🪶','羽毛轻，石头重','🪨'],
+      ['快 和 慢','🚀','火箭快，乌龟慢','🐢'],
+    ];
+    return pairs.map(p=>({ area:`<div class="pairrow"><span class="e">${p[1]}</span> VS <span class="e">${p[3]}</span></div><div style="font-weight:800;color:#0b7a55;margin-top:4px">${p[0]}</div>`,
+      sub:p[2], say:`${p[0]}。${p[2]}。` }));
+  },
+  gen(){
+    if(Math.random()<0.5){
+      let a=rnd(8)+2, b=rnd(8)+2; while(a===b) b=rnd(8)+2;
+      const e1=pick(EMOJIS), e2=pick(EMOJIS);
+      const more = Math.random()<0.5;
+      const ok = more ? (a>b?'左边':'右边') : (a<b?'左边':'右边');
+      return { say:more?'哪边比较多？':'哪边比较少？',
+        prompt:`<div class="vsbox"><div class="side"><b>左边</b>${pile(e1,a)}</div><div class="side"><b>右边</b>${pile(e2,b)}</div></div>`,
+        options:shuffle([{h:'👈 左边',ok:ok==='左边'},{h:'右边 👉',ok:ok==='右边'}]) };
+    } else {
+      let a=rnd(20)+1, b=rnd(20)+1; while(a===b) b=rnd(20)+1;
+      const big = Math.random()<0.5;
+      return { say:big?'哪个数比较大？':'哪个数比较小？',
+        prompt:`<div class="bigq">${big?'哪个大？':'哪个小？'}</div>`,
+        options:shuffle([{h:a, ok:big? a>b : a<b},{h:b, ok:big? b>a : b<a}]) };
+    }
+  }},
+{id:'add10', name:'加法森林', icon:'➕', color:'#1dd1a1', desc:'10 以内加法',
+  cards(){
+    const ex=[[1,1],[2,1],[2,2],[3,2],[4,1],[3,3],[5,2],[4,4],[5,5]];
+    return [{ area:`<div class="formula">➕ 合起来</div>`, sub:'加法就是把两堆合在一起', say:'加法，就是把两堆东西合起来，数一数一共有多少。'},
+      ...ex.map(([a,b])=>{
+        const e=pick(EMOJIS);
+        return { area:`<div class="formula">${a}+${b}=${a+b}</div><div class="emorow">${pile(e,a)}＋${pile(e,b)}</div>`,
+          sub:`${CN[a]}加${CN[b]}等于${CN[a+b]}`, say:`${a}加${b}等于${a+b}。` };
+      })];
+  },
+  gen(){
+    const a=rnd(9)+1, b=rnd(10-a)+1, s=a+b;
+    const e=pick(EMOJIS);
+    const opts=new Set([s]); while(opts.size<4) opts.add(Math.max(1,Math.min(10,s+rnd(7)-3)));
+    return { say:`${a}加${b}等于几？`,
+      prompt:`<div class="bigq">${a} + ${b} = ?</div><div class="emoji-pile">${pile(e,a)}＋${pile(e,b)}</div>`,
+      options:shuffle([...opts]).map(v=>({h:v, ok:v===s})) };
+  }},
+{id:'sub10', name:'减法山洞', icon:'➖', color:'#54a0ff', desc:'10 以内减法',
+  cards(){
+    const ex=[[2,1],[3,1],[3,2],[4,2],[5,2],[5,3],[6,3],[8,4],[10,5]];
+    return [{ area:`<div class="formula">➖ 拿走了</div>`, sub:'减法就是拿走一些，看看还剩多少', say:'减法，就是拿走一些，数一数还剩下多少。'},
+      ...ex.map(([a,b])=>{
+        const e=pick(EMOJIS);
+        return { area:`<div class="formula">${a}−${b}=${a-b}</div><div class="emorow">${pile(e,a-b)}<span style="opacity:.25;text-decoration:line-through">${pile(e,b)}</span></div>`,
+          sub:`${CN[a]}减${CN[b]}等于${CN[a-b]}`, say:`${a}减${b}等于${a-b}。` };
+      })];
+  },
+  gen(){
+    const a=rnd(9)+2, b=rnd(a-1)+1, s=a-b;
+    const e=pick(EMOJIS);
+    const opts=new Set([s]); while(opts.size<4) opts.add(Math.max(0,Math.min(10,s+rnd(5)-2)));
+    return { say:`${a}减${b}等于几？`,
+      prompt:`<div class="bigq">${a} − ${b} = ?</div><div class="emoji-pile">${pile(e,s)}<span class="gone">${pile(e,b)}</span></div>`,
+      options:shuffle([...opts]).map(v=>({h:v, ok:v===s})) };
+  }},
+{id:'shape', name:'图形王国', icon:'🔷', color:'#a55eea', desc:'认识图形',
+  cards(){
+    return [
+      { area:`<span class="shp circle"></span>`, sub:'圆形 · 像太阳像皮球', say:'圆形。圆圆的，像太阳，像皮球。'},
+      { area:`<span class="shp tri"></span>`, sub:'三角形 · 像小山像屋顶', say:'三角形。有三条边，像小山，像屋顶。'},
+      { area:`<span class="shp square"></span>`, sub:'正方形 · 四条边一样长', say:'正方形。四条边一样长，像魔方，像饼干。'},
+      { area:`<span class="shp rect"></span>`, sub:'长方形 · 像门像桌子', say:'长方形。长长的，像门，像桌子。'},
+      { area:`<span class="shp star">⭐</span>`, sub:'五角星 · 有五个角', say:'五角星。有五个尖尖的角，像天上的星星。'},
+      { area:`<span class="shp heart">❤️</span>`, sub:'爱心 · 代表喜欢和爱', say:'爱心。代表喜欢和爱。'},
+    ];
+  },
+  gen(){
+    const shapes=[
+      ['圆形','<span class="shp circle"></span>'],
+      ['三角形','<span class="shp tri"></span>'],
+      ['正方形','<span class="shp square"></span>'],
+      ['长方形','<span class="shp rect"></span>'],
+      ['五角星','<span class="shp star">⭐</span>'],
+      ['爱心','<span class="shp heart">❤️</span>'],
+    ];
+    const four = shuffle(shapes).slice(0,4);
+    const ans = pick(four);
+    return { say:`找一找，哪个是${ans[0]}？`,
+      prompt:`<div class="bigq">找出：${ans[0]}</div>`,
+      options:shuffle(four).map(s=>({h:s[1], ok:s[0]===ans[0]})) };
+  }},
+{id:'count20', name:'大数火山', icon:'🌋', color:'#e8552f', desc:'认识 11~20',
+  cards(){
+    return Array.from({length:10},(_,i)=>{
+      const n=i+11, e=EMOJIS[i];
+      const sub = n===20 ? '二十 = 2个十' : `${CN[n]} = 1个十和${CN[n-10]}个一`;
+      const say = n===20 ? '20。二十。两个十合在一起，就是20。' : `${n}。${CN[n]}。1个十，再加${n-10}个一，就是${n}。`;
+      return { area:`<div class="bignum">${n}</div><div class="emorow" style="font-size:.95rem">${pile(e,10)}<br>${pile(e,n-10)}</div>`,
+        sub, say };
+    });
+  },
+  gen(){
+    if(Math.random()<0.5){
+      const n=rnd(10)+11, e=pick(EMOJIS);
+      const opts=new Set([n]); while(opts.size<4) opts.add(rnd(10)+11);
+      return { say:'数一数，一共有几个？小提示：先数出十个。',
+        prompt:`<div class="emoji-pile">${pile(e,10)}<br>${pile(e,n-10)}</div>`,
+        options:shuffle([...opts]).map(v=>({h:v, ok:v===n})) };
+    } else {
+      const n=rnd(10)+11;
+      const opts=new Set([n]); while(opts.size<4) opts.add(rnd(10)+11);
+      return { say:`1个十和${n-10}个一，合起来是多少？`,
+        prompt:`<div class="bigq">1个十 + ${n-10}个一 = ?</div>`,
+        options:shuffle([...opts]).map(v=>({h:v, ok:v===n})) };
+    }
+  }},
+{id:'calc20', name:'计算城堡', icon:'🏰', color:'#8e44ad', desc:'20 以内加减法',
+  cards(){
+    return [
+      { area:`<div class="formula">凑十法 ✨</div>`, sub:'先凑成 10，再算就简单啦', say:'凑十法。先把大数凑成10，再加剩下的，就简单啦。'},
+      { area:`<div class="formula">9+3=12</div>`, sub:'9先拿1凑成10，再加2', say:'9加3。9先拿走1凑成10，再加剩下的2，等于12。'},
+      { area:`<div class="formula">8+5=13</div>`, sub:'8先拿2凑成10，再加3', say:'8加5。8先拿走2凑成10，再加剩下的3，等于13。'},
+      { area:`<div class="formula">7+6=13</div>`, sub:'7先拿3凑成10，再加3', say:'7加6。7先拿走3凑成10，再加剩下的3，等于13。'},
+      { area:`<div class="formula">12−4=8</div>`, sub:'先减2到10，再减2', say:'12减4。先减2变成10，再减2，等于8。'},
+      { area:`<div class="formula">15−6=9</div>`, sub:'先减5到10，再减1', say:'15减6。先减5变成10，再减1，等于9。'},
+      { area:`<div class="formula">10+7=17</div>`, sub:'10加几就是十几', say:'10加7等于17。10加几，就是十几，超简单！'},
+      { area:`<div class="formula">20−10=10</div>`, sub:'两个十，拿走一个还剩一个', say:'20减10等于10。两个十，拿走一个，还剩一个十。'},
+    ];
+  },
+  gen(){
+    if(Math.random()<0.5){
+      const a=rnd(15)+3, b=rnd(20-a)+1, s=a+b;
+      const opts=new Set([s]); while(opts.size<4) opts.add(Math.max(2,Math.min(20,s+rnd(7)-3)));
+      return { say:`${a}加${b}等于几？`,
+        prompt:`<div class="bigq">${a} + ${b} = ?</div>`,
+        options:shuffle([...opts]).map(v=>({h:v, ok:v===s})) };
+    } else {
+      const a=rnd(10)+11, b=rnd(a-2)+1, s=a-b;
+      const opts=new Set([s]); while(opts.size<4) opts.add(Math.max(0,Math.min(20,s+rnd(7)-3)));
+      return { say:`${a}减${b}等于几？`,
+        prompt:`<div class="bigq">${a} − ${b} = ?</div>`,
+        options:shuffle([...opts]).map(v=>({h:v, ok:v===s})) };
+    }
+  }},
+{id:'life', name:'生活魔法塔', icon:'🕐', color:'#0abde3', desc:'钟表 · 找规律',
+  cards(){
+    return [
+      { area:clockSVG(3,86), sub:'3点 · 短针指3，长针指12', say:'看钟表。短针指着3，长针指着12，就是3点整。'},
+      { area:clockSVG(8,86), sub:'8点 · 短针指8，长针指12', say:'短针指着8，长针指着12，就是8点整。'},
+      { area:clockSVG(12,86), sub:'12点 · 两根针都指12', say:'两根针都指着12，就是12点整，吃午饭啦。'},
+      { area:`<div class="emorow" style="font-size:1.6rem">🔴🔵🔴🔵🔴❓</div>`, sub:'找规律 · 红蓝红蓝……', say:'找规律。红色，蓝色，红色，蓝色，下一个是什么呢？是红色！'},
+      { area:`<div class="emorow" style="font-size:1.6rem">🍎🍎🍌🍎🍎❓</div>`, sub:'两个苹果一根香蕉……', say:'两个苹果，一根香蕉，又是两个苹果，下一个是香蕉！'},
+      { area:`<div class="formula">1 3 5 7 9</div>`, sub:'跳着数 · 每次加2', say:'跳着数：1，3，5，7，9。每次都加2，真有趣。'},
+    ];
+  },
+  gen(){
+    const t = rnd(3);
+    if(t===0){
+      const h=rnd(12)+1;
+      const opts=new Set([h]); while(opts.size<4) opts.add(rnd(12)+1);
+      return { say:'看一看，钟面上是几点？',
+        prompt:clockSVG(h,120),
+        options:shuffle([...opts]).map(v=>({h:v+'点', ok:v===h})) };
+    } else if(t===1){
+      const [a,b]=shuffle(EMOJIS).slice(0,2);
+      const pat = Math.random()<0.5 ? [a,b,a,b,a] : [a,a,b,a,a];
+      const next = Math.random()<0.5 || pat[2]===a ? (pat[0]===pat[1]? b : (pat[4]===a? b : a)) : a;
+      const seq = pat[0]===pat[1] ? [a,a,b,a,a] : [a,b,a,b,a];
+      const ansr = pat[0]===pat[1] ? b : b;
+      const others = shuffle(EMOJIS.filter(x=>x!==a&&x!==b)).slice(0,2);
+      return { say:'找规律，下一个是什么？',
+        prompt:`<div class="emoji-pile" style="font-size:2.2rem">${seq.join('')}❓</div>`,
+        options:shuffle([{h:ansr,ok:true},{h:a===ansr?b:a,ok:false},{h:others[0],ok:false},{h:others[1],ok:false}]) };
+    } else {
+      const start=rnd(3)+1, step=pick([1,2]);
+      const seq=[start,start+step,start+step*2,start+step*3];
+      const ans=start+step*4;
+      const opts=new Set([ans]); while(opts.size<4) opts.add(Math.max(1,ans+rnd(5)-2));
+      return { say:`跳着数：${seq.join('，')}，下一个是几？`,
+        prompt:`<div class="bigq">${seq.join('  ')}  ❓</div>`,
+        options:shuffle([...opts]).map(v=>({h:v, ok:v===ans})) };
+    }
+  }},
+];
+
+/* 钟表 SVG */
+function clockSVG(h, size){
+  const ang = h*30;
+  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}">
+    <circle cx="50" cy="50" r="46" fill="#fff" stroke="#0e9f6e" stroke-width="5"/>
+    <text x="50" y="16" text-anchor="middle" font-size="11" font-weight="bold" fill="#234d3a">12</text>
+    <text x="88" y="54" text-anchor="middle" font-size="11" font-weight="bold" fill="#234d3a">3</text>
+    <text x="50" y="94" text-anchor="middle" font-size="11" font-weight="bold" fill="#234d3a">6</text>
+    <text x="12" y="54" text-anchor="middle" font-size="11" font-weight="bold" fill="#234d3a">9</text>
+    <line x1="50" y1="50" x2="50" y2="18" stroke="#54a0ff" stroke-width="4" stroke-linecap="round"/>
+    <line x1="50" y1="50" x2="${50+22*Math.sin(ang*Math.PI/180)}" y2="${50-22*Math.cos(ang*Math.PI/180)}" stroke="#e8552f" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="50" cy="50" r="4" fill="#234d3a"/>
+  </svg>`;
+}
+
+/* ==================== 奖励 ==================== */
+const REWARDS = [
+  {need:10,  e:'🐣', name:'数学小萌芽'},
+  {need:30,  e:'🐰', name:'算术小兔子'},
+  {need:60,  e:'🦊', name:'机灵小狐狸'},
+  {need:100, e:'🦉', name:'数学猫头鹰'},
+  {need:150, e:'🤖', name:'计算机器人'},
+  {need:220, e:'🦄', name:'魔法独角兽'},
+  {need:300, e:'🚀', name:'火箭小天才'},
+  {need:400, e:'👑', name:'数学小博士'},
+];
+
+/* ==================== 存档 ==================== */
+const store = {
+  get stars(){ return +(localStorage.getItem('math_stars')||0); },
+  set stars(v){ localStorage.setItem('math_stars', v); renderStars(); renderRewards(); },
+  get learned(){ try{ return new Set(JSON.parse(localStorage.getItem('math_learned')||'[]')); }catch(e){ return new Set(); } },
+  learn(k){ const s=this.learned; s.add(k); localStorage.setItem('math_learned', JSON.stringify([...s])); },
+  get best(){ try{ return JSON.parse(localStorage.getItem('math_best')||'{}'); }catch(e){ return {}; } },
+  setBest(id,score){ const b=this.best; if(!b[id]||score>b[id]) b[id]=score; localStorage.setItem('math_best', JSON.stringify(b)); },
+};
+
+/* ==================== 发音 ==================== */
+let zhVoice = null;
+function pickVoice(){
+  const vs = speechSynthesis.getVoices().filter(v=>v.lang.startsWith('zh'));
+  zhVoice = vs.find(v=>/Tingting|Ting-Ting|Xiaoxiao|Meijia|普通话|Mandarin/i.test(v.name)) || vs[0] || null;
+}
+if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(text, rate){
+  if(!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang='zh-CN'; u.rate=rate||0.85; u.pitch=1.1;
+  if(zhVoice) u.voice=zhVoice;
+  speechSynthesis.speak(u);
+}
+
+/* ==================== 导航 ==================== */
+document.querySelectorAll('nav button').forEach(b=>{ b.onclick=()=>showView(b.dataset.v); });
+function showView(v){
+  document.querySelectorAll('.view').forEach(s=>s.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
+  window.scrollTo(0,0);
+}
+
+/* ==================== 地图 ==================== */
+let curLevel = 0;
+const cardCache = LEVELS.map(L=>L.cards());
+function renderMap(){
+  const learned = store.learned, best = store.best;
+  document.getElementById('mapPath').innerHTML = LEVELS.map((L,i)=>{
+    const cards = cardCache[i];
+    const done = cards.filter((_,j)=>learned.has(L.id+'_'+j)).length;
+    const pct = Math.round(done/cards.length*100);
+    const b = best[L.id]||0;
+    return `<div class="level" onclick="openLevel(${i})">
+      <div class="badge" style="background:${L.color}">${L.icon}</div>
+      <div class="info">
+        <b>第 ${i+1} 关 · ${L.name}</b>
+        <small>${L.desc} · 学了 ${done}/${cards.length}${b?` · 最好成绩 ${b}/10`:''}</small>
+        <div class="progress"><i style="width:${pct}%"></i></div>
+      </div>
+      <div class="done-flag">${b>=8?'🏅':''}</div>
+    </div>`;
+  }).join('');
+}
+function openLevel(i){
+  curLevel = i;
+  showView('learn');
+  document.getElementById('quizWrap').style.display='none';
+  renderTabs(); renderCards();
+}
+
+/* ==================== 学一学 ==================== */
+function renderTabs(){
+  document.getElementById('themeTabs').innerHTML = LEVELS.map((L,i)=>
+    `<div class="theme-tab ${i===curLevel?'on':''}" onclick="openLevel(${i})">${L.icon} ${L.name}</div>`
+  ).join('');
+}
+function renderCards(){
+  const learned = store.learned;
+  const L = LEVELS[curLevel];
+  document.getElementById('wordGrid').innerHTML = cardCache[curLevel].map((c,j)=>
+    `<div class="word-card ${learned.has(L.id+'_'+j)?'learned':''}" id="mc_${j}" onclick="tapCard(${j})">
+      <span class="tick">✅</span>
+      <div class="area">${c.area}</div>
+      <div class="sub">${c.sub}</div>
+    </div>`
+  ).join('');
+}
+function tapCard(j){
+  const L = LEVELS[curLevel];
+  const c = cardCache[curLevel][j];
+  speak(c.say);
+  const el = document.getElementById('mc_'+j);
+  el.classList.remove('play'); void el.offsetWidth; el.classList.add('play');
+  if(!store.learned.has(L.id+'_'+j)){
+    store.learn(L.id+'_'+j);
+    el.classList.add('learned');
+    renderMap();
+  }
+}
+
+/* ==================== 闯关 ==================== */
+let quiz = null;
+function challengePool(){
+  const best = store.best;
+  const ids = LEVELS.map((L,i)=>i).filter(i=>best[LEVELS[i].id]>=8);
+  return ids.length ? ids : [0];
+}
+function startQuiz(levelIdx){
+  const isCh = levelIdx===-1;
+  quiz = { isCh, levelIdx, round:0, total:10, score:0, locked:false,
+    wrapId: isCh ? 'chWrap' : 'quizWrap' };
+  if(isCh){ document.getElementById('chStart').style.display='none'; }
+  const wrap = document.getElementById(quiz.wrapId);
+  wrap.style.display='block';
+  nextQ();
+  setTimeout(()=>wrap.scrollIntoView({behavior:'smooth'}), 100);
+}
+function nextQ(){
+  if(quiz.round >= quiz.total){ endQ(); return; }
+  quiz.round++;
+  const idx = quiz.isCh ? pick(challengePool()) : quiz.levelIdx;
+  const q = LEVELS[idx].gen();
+  quiz.q = q;
+  document.getElementById(quiz.wrapId).innerHTML = `
+    <div class="quiz-box">
+      <div class="quiz-q">第 ${quiz.round} / ${quiz.total} 题</div>
+      <div class="ear-btn" onclick="speak(quiz.q.say)">🔊</div>
+      <div class="quiz-prompt">${q.prompt}</div>
+      <div class="quiz-opts">${q.options.map((o,k)=>
+        `<div class="quiz-opt" data-k="${k}" onclick="pickOpt(this)">${o.h}</div>`).join('')}
+      </div>
+      <div class="quiz-score">⭐ 本局星星：${quiz.score}</div>
+      <button class="btn small orange" style="margin-top:12px" onclick="quitQuiz()">退出闯关</button>
+    </div>`;
+  setTimeout(()=>speak(q.say), 300);
+}
+function pickOpt(el){
+  if(quiz.locked) return;
+  const o = quiz.q.options[+el.dataset.k];
+  if(o.ok){
+    quiz.locked = true;
+    el.classList.add('right');
+    quiz.score++;
+    store.stars = store.stars + 1;
+    confetti(el);
+    speak(['真棒！','答对啦！','太厉害了！'][rnd(3)], 0.95);
+    setTimeout(()=>{ quiz.locked=false; nextQ(); }, 1100);
+  } else {
+    el.classList.add('wrong');
+    speak('再想一想哦', 0.95);
+    setTimeout(()=>el.classList.remove('wrong'), 450);
+  }
+}
+function endQ(){
+  const pass = quiz.score>=8;
+  if(!quiz.isCh){
+    store.setBest(LEVELS[quiz.levelIdx].id, quiz.score);
+    renderMap();
+  }
+  document.getElementById(quiz.wrapId).innerHTML = `
+    <div class="quiz-box">
+      <div style="font-size:4rem;margin:14px 0">${pass?'🏅':'🎈'}</div>
+      <div class="quiz-q">答对 ${quiz.score} / 10 题，赢得 ${quiz.score} 颗星星！</div>
+      <p class="page-sub">${pass ? (quiz.isCh?'挑战成功，你太强啦！':'恭喜过关，奖牌到手！') : '差一点点，再来一次一定行！'}</p>
+      <div class="center" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button class="btn" onclick="startQuiz(${quiz.isCh?-1:quiz.levelIdx})">再来一局 🔁</button>
+        <button class="btn orange" onclick="quitQuiz()">休息一下 🍵</button>
+      </div>
+    </div>`;
+  showPraise(pass?'🏅':'🎈', pass?'闯关成功！':`赢得 ${quiz.score} 颗星星！`);
+  speak(pass?'闯关成功，你真是太棒了！':'已经很棒啦，再试一次吧！');
+}
+function quitQuiz(){
+  document.getElementById(quiz.wrapId).style.display='none';
+  if(quiz.isCh) document.getElementById('chStart').style.display='block';
+  window.scrollTo(0,0);
+}
+
+/* ==================== 奖励 / 杂项 ==================== */
+function renderRewards(){
+  const s = store.stars;
+  document.getElementById('rewardGrid').innerHTML = REWARDS.map(r=>
+    `<div class="reward-card ${s>=r.need?'unlocked':''}">
+      <div class="emo">${r.e}</div><b>${r.name}</b>
+      <small>${s>=r.need?'已解锁！':'需要 '+r.need+' ⭐'}</small>
+    </div>`).join('');
+  document.getElementById('starCount2').textContent = s;
+}
+function renderStars(){
+  document.getElementById('starCount').textContent = store.stars;
+  document.getElementById('starCount2').textContent = store.stars;
+}
+function confetti(anchor){
+  const r = anchor.getBoundingClientRect();
+  const emojis = ['🎉','⭐','🌟','✨','🎊'];
+  for(let i=0;i<8;i++){
+    const s = document.createElement('span');
+    s.className='confetti';
+    s.textContent = emojis[rnd(emojis.length)];
+    s.style.left = (r.left + r.width/2 + (Math.random()*120-60)) + 'px';
+    s.style.top  = (r.top + Math.random()*30) + 'px';
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(), 1300);
+  }
+}
+function showPraise(emo, text){
+  document.getElementById('praiseEmo').textContent = emo;
+  document.getElementById('praiseText').textContent = text;
+  document.getElementById('praise').classList.add('show');
+}
+
+renderMap(); renderTabs(); renderCards(); renderStars(); renderRewards();
+</script>
+</body>
+</html>
